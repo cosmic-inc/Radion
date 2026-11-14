@@ -39,6 +39,7 @@ object RadionNativeBridge {
     @JvmStatic
     external fun nativeUpdateTouch(x: Float, y: Float, timestampNs: Long)
 
+    @JvmStatic
     fun parseInputSafe(input: String, engine: String): String {
         return try {
             nativeParseInput(input, engine)
@@ -48,6 +49,7 @@ object RadionNativeBridge {
         }
     }
 
+    @JvmStatic
     fun purgeMemoryCache(): Long {
         return try {
             nativePurgeCache()
@@ -56,12 +58,14 @@ object RadionNativeBridge {
         }
     }
 
+    @JvmStatic
     fun recordFrame() {
         try {
             nativeRecordFrame()
         } catch (ignored: Throwable) {}
     }
 
+    @JvmStatic
     fun getCurrentFps(): Double {
         return try {
             nativeGetFps()
