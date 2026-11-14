@@ -40,6 +40,7 @@ import org.helium.tv.browser.tabs.TabManager
 import org.helium.tv.browser.ui.LiquidGlassUtils
 import org.helium.tv.browser.ui.TvDialogs
 import org.helium.tv.browser.utils.UserAgentMode
+import org.helium.tv.browser.utils.UserAgentUtils
 import android.view.MotionEvent
 import org.helium.tv.browser.core.BrowserMasterController
 import org.helium.tv.browser.core.RadionNativeBridge
