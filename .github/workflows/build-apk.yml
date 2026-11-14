@@ -75,12 +75,21 @@ jobs:
         uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/')
         with:
-          tag_name: v2.0.0
-          name: "Radion Super-Browser (Helium-Grade) v2.0.0"
+          tag_name: v2.1.0
+          name: "Radion Spatial Browser (Helium-Grade) v2.1.0"
           draft: false
           prerelease: false
           body: |
-            ## Radion Super-Browser (Helium-Grade) v2.0.0
+            ## Radion Spatial Browser (Helium-Grade) v2.1.0
+
+            ### 🚀 Pure Spatial Browser Architecture (Zero Legacy Bloat)
+            - **No Legacy Headers/Cards**: Completely purged old Renderium top header, flat squares, and fake news feeds.
+            - **Pure Apple VisionOS Liquid Glass**: Real optical backdrop blur (`blur(36px) saturate(210%)`), specular glass borders, tactile press states.
+            - **100% Free-Movable & Resizable Super-Pill**: Drag anywhere, toggle between Mini Orb (180px), Normal Pill, and Wide Command Bar.
+            - **True Desktop Mode**: Native Windows 11 Chrome 124 User-Agent switching and 1280px PC viewport scaling.
+            - **Radion Spatial Search Interface**: Futuristic multi-source spatial result cards with AI Instant Matrix synthesis.
+            - **Deep Sub-Menus**: Visual 3D Spatial Tabs, Helium Extensions with animated toggles, Deep Customizer Sliders, and Neural AI Assistant.
+            - **Native 6-Language Acceleration**: Rust parser & memory optimizer, C++ GPU frame pacer (60-120 FPS), Java multithreaded orchestrator, Kotlin Jetpack bridge.
 
             ### 🚀 6-Language Super-Browser Architecture
             - **Rust**: High-performance URL parsing, Quickbang router (`!yt`, `!g`, `!gh`, `!w`, `!ddg`), memory optimizer

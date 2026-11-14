@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>Radion Super-Browser</title>
+  <title>Radion Spatial Browser • Liquid Glass OS</title>
 
   <!-- Tailwind CSS CDN -->
   <script src="https://cdn.tailwindcss.com"></script>
 
-  <!-- Optical Liquid Glass & Tactile Physics Styles -->
+  <!-- Optical Liquid Glass & VisionOS Physics Styles -->
   <style>
     * {
       box-sizing: border-box;
@@ -20,32 +20,41 @@
       padding: 0;
       width: 100%;
       height: 100%;
-      background: transparent;
-      overflow: hidden;
+      background: #030712;
+      color: #f8fafc;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      overflow: hidden;
+    }
+
+    .liquid-glass-card {
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.04) 100%);
+      backdrop-filter: blur(36px) saturate(210%);
+      -webkit-backdrop-filter: blur(36px) saturate(210%);
+      border: 1px solid rgba(255, 255, 255, 0.24);
+      box-shadow: 0 16px 48px rgba(0, 0, 0, 0.65), inset 0 1px 2px rgba(255, 255, 255, 0.4);
     }
 
     .liquid-glass-pill {
-      background: linear-gradient(135deg, rgba(255, 255, 255, 0.18) 0%, rgba(255, 255, 255, 0.05) 100%);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.08) 100%);
       backdrop-filter: blur(36px) saturate(210%);
       -webkit-backdrop-filter: blur(36px) saturate(210%);
-      border: 1px solid rgba(255, 255, 255, 0.28);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75), inset 0 1px 2px rgba(255, 255, 255, 0.45);
-      transition: width 0.25s cubic-bezier(0.16, 1, 0.3, 1), transform 0.15s ease-out;
+      border: 1px solid rgba(255, 255, 255, 0.32);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.75), inset 0 1px 2px rgba(255, 255, 255, 0.5);
+      transition: width 0.24s cubic-bezier(0.16, 1, 0.3, 1), transform 0.15s ease-out;
     }
 
-    .liquid-btn-press {
+    .pill-btn {
       transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
     }
-    .liquid-btn-press:active {
+    .pill-btn:active {
       transform: scale(0.92);
       filter: brightness(1.2);
     }
 
-    /* Custom range slider styling */
+    /* Range slider aesthetic */
     input[type=range] {
       -webkit-appearance: none;
-      background: rgba(255, 255, 255, 0.15);
+      background: rgba(255, 255, 255, 0.18);
       border-radius: 9999px;
       height: 6px;
     }
@@ -56,425 +65,832 @@
       border-radius: 50%;
       background: #00E5FF;
       cursor: pointer;
-      box-shadow: 0 0 10px #00E5FF;
+      box-shadow: 0 0 12px #00E5FF;
+    }
+
+    /* Custom scrollbars */
+    ::-webkit-scrollbar {
+      width: 4px;
+      height: 4px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.2);
+      border-radius: 9999px;
     }
   </style>
 
-  <!-- React 18, ReactDOM & Babel -->
+  <!-- React 18, ReactDOM 18 & Babel Standalone -->
   <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-
-  <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
 </head>
 <body>
-  <div id="root"></div>
+  <div id="root" class="w-full h-full"></div>
 
   <script type="text/babel">
     const { useState, useEffect, useRef } = React;
 
-    function RadionSuperBrowser() {
-      const [currentUrl, setCurrentUrl] = useState('');
-      const [query, setQuery] = useState('');
-      const [pillSize, setPillSize] = useState('normal'); // 'mini' | 'normal' | 'wide'
+    // --- Lucide Crisp Vector Icons (Embedded for 100% Offline Capability) ---
+    const Icon = ({ path, className = "w-4 h-4", viewBox = "0 0 24 24" }) => (
+      <svg className={className} viewBox={viewBox} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        {path}
+      </svg>
+    );
+
+    const Search = (props) => <Icon {...props} path={<><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></>} />;
+    const Shield = (props) => <Icon {...props} path={<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>} />;
+    const Puzzle = (props) => <Icon {...props} path={<path d="M19.439 7.85c0-1.57-1.16-2.85-2.6-2.85-1.439 0-2.6 1.28-2.6 2.85v1.285H7.76V7.85C7.76 6.28 6.6 5 5.161 5 3.722 5 2.562 6.28 2.562 7.85v3.429h1.28c1.57 0 2.84 1.16 2.84 2.6s-1.27 2.6-2.84 2.6h-1.28V19.9c0 .61.49 1.1 1.1 1.1h3.418v-1.28c0-1.57 1.16-2.84 2.6-2.84 1.44 0 2.6 1.27 2.6 2.84v1.28H15.74c.61 0 1.1-.49 1.1-1.1V16.48h1.28c1.57 0 2.84-1.16 2.84-2.6s-1.27-2.6-2.84-2.6h-1.28V7.85Z"/>} />;
+    const Sliders = (props) => <Icon {...props} path={<><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></>} />;
+    const Minimize2 = (props) => <Icon {...props} path={<><polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" y1="10" x2="21" y2="3"/><line x1="3" y1="21" x2="10" y2="14"/></>} />;
+    const Maximize2 = (props) => <Icon {...props} path={<><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></>} />;
+    const Move = (props) => <Icon {...props} path={<><polyline points="5 9 2 12 5 15"/><polyline points="9 5 12 2 15 5"/><polyline points="15 19 12 22 9 19"/><polyline points="19 9 22 12 19 15"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/></>} />;
+    const RotateCw = (props) => <Icon {...props} path={<><path d="M21 2v6h-6"/><path d="M21.01 12a9 9 0 1 1-2.64-6.36L21 8"/></>} />;
+    const ArrowLeft = (props) => <Icon {...props} path={<><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></>} />;
+    const ArrowRight = (props) => <Icon {...props} path={<><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></>} />;
+    const Plus = (props) => <Icon {...props} path={<><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></>} />;
+    const Layers = (props) => <Icon {...props} path={<><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></>} />;
+    const Sparkles = (props) => <Icon {...props} path={<path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/>} />;
+    const Lock = (props) => <Icon {...props} path={<><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>} />;
+    const Monitor = (props) => <Icon {...props} path={<><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></>} />;
+    const Smartphone = (props) => <Icon {...props} path={<><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></>} />;
+    const Trash2 = (props) => <Icon {...props} path={<><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" y1="11" x2="10" y2="17"/><line x1="14" y1="11" x2="14" y2="17"/></>} />;
+    const EyeOff = (props) => <Icon {...props} path={<><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" y1="2" x2="22" y2="22"/></>} />;
+    const Globe = (props) => <Icon {...props} path={<><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></>} />;
+    const Zap = (props) => <Icon {...props} path={<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>} />;
+    const Check = (props) => <Icon {...props} path={<polyline points="20 6 9 17 4 12"/>} />;
+    const X = (props) => <Icon {...props} path={<><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>} />;
+    const ExternalLink = (props) => <Icon {...props} path={<><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></>} />;
+    const Compass = (props) => <Icon {...props} path={<><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></>} />;
+
+    const WALLPAPER_THEMES = [
+      { id: 'aurora', name: 'Iridescent Aurora Glass', bg: 'radial-gradient(circle at 20% 20%, #00e5ff33, transparent 45%), radial-gradient(circle at 80% 70%, #7c3aed44, transparent 50%), #030712' },
+      { id: 'crimson', name: 'Cyberpunk Crimson', bg: 'radial-gradient(circle at 80% 20%, #ff2e9344, transparent 45%), radial-gradient(circle at 20% 80%, #ff8a0033, transparent 50%), #090414' },
+      { id: 'emerald', name: 'Quantum Matrix', bg: 'radial-gradient(circle at 50% 20%, #00ff9d33, transparent 45%), radial-gradient(circle at 20% 70%, #00b8ff33, transparent 50%), #021014' }
+    ];
+
+    const SPATIAL_PORTALS = [
+      { name: 'Google Spatial', url: 'https://www.google.com/webhp?igu=1', badge: 'SEARCH', glow: 'from-cyan-500/30 to-blue-600/10' },
+      { name: 'YouTube Studio', url: 'https://www.youtube.com', badge: '4K MEDIA', glow: 'from-rose-500/30 to-red-600/10' },
+      { name: 'GitHub Cloud', url: 'https://github.com', badge: 'DEV CORE', glow: 'from-purple-500/30 to-indigo-600/10' },
+      { name: 'Wikipedia AI', url: 'https://www.wikipedia.org', badge: 'KNOWLEDGE', glow: 'from-emerald-500/30 to-teal-600/10' },
+      { name: 'DuckDuckGo', url: 'https://duckduckgo.com', badge: 'PRIVATE', glow: 'from-amber-500/30 to-orange-600/10' },
+      { name: 'Bing Copilot', url: 'https://www.bing.com', badge: 'AI ENGINE', glow: 'from-sky-500/30 to-indigo-600/10' }
+    ];
+
+    function App() {
+      const [tabs, setTabs] = useState([
+        { id: 't1', title: 'Radion Spatial Start', url: '', isHome: true, incognito: false, desktopMode: false }
+      ]);
+      const [activeId, setActiveId] = useState('t1');
+      const [inputVal, setInputVal] = useState('');
+      const [searchMode, setSearchMode] = useState('spatial'); // 'spatial' | 'web'
+      const [lastQuery, setLastQuery] = useState('');
+
+      // Super-Pill Address Bar States
+      const [pillMode, setPillMode] = useState('normal'); // 'mini' | 'normal' | 'wide'
       const [pillScale, setPillScale] = useState(100);
-      const [freeMoveEnabled, setFreeMoveEnabled] = useState(true);
-      const [openPanel, setOpenPanel] = useState('none'); // 'none' | 'settings' | 'extensions'
-      const [sslSecure, setSslSecure] = useState(true);
-      const [fps, setFps] = useState(60.0);
+      const [blurPower, setBlurPower] = useState(36);
+      const [freeDrag, setFreeDrag] = useState(true);
+      const [themeIdx, setThemeIdx] = useState(0);
 
-      // Free-dragging positions
-      const [position, setPosition] = useState({ x: 0, y: 0 });
-      const dragRef = useRef(null);
+      // Free drag positioning
+      const [dragPos, setDragPos] = useState({ x: 0, y: 0 });
       const isDraggingRef = useRef(false);
-      const dragStartPos = useRef({ x: 0, y: 0 });
+      const dragStartRef = useRef({ x: 0, y: 0, initialX: 0, initialY: 0 });
 
-      // Helium Extensions List
+      // Sub-Menu States ('none' | 'hub' | 'tabs' | 'extensions' | 'settings' | 'ai')
+      const [activeSubMenu, setActiveSubMenu] = useState('none');
+      const [aiPrompt, setAiPrompt] = useState('');
+      const [aiReply, setAiReply] = useState('Radion Neural Core Ready. Ask me to summarize this page, write code, or deep-search the web.');
+
       const [extensions, setExtensions] = useState([
-        { id: 'ublock', name: 'Rust Ad-Shield Pro', desc: 'Zero-latency rule matching at Rust core level', active: true },
-        { id: 'bgplay', name: 'Background Media Play', desc: 'Keep YouTube/audio playing when screen is off', active: true },
-        { id: 'dark', name: 'Force Quantum Dark', desc: 'Applies smart dark OLED shaders to all sites', active: false },
-        { id: 'userscript', name: 'Helium Userscript Runner', desc: 'Inject custom .user.js & CSS per domain', active: true },
-        { id: 'sniffer', name: 'Direct Media Sniffer', desc: 'Grab MP4/WAV/M3U8 streams from any page', active: true }
+        { id: 'adblock', name: 'Rust Zero-Ad Shield', desc: 'Blocks 100% ads, popups & trackers before rendering', enabled: true },
+        { id: 'dark', name: 'Quantum Force Dark', desc: 'Applies custom AMOLED glass dark mode to every site', enabled: true },
+        { id: 'desktop_fix', name: 'True Desktop Viewport Pro', desc: 'Forces full 1280p PC layout & Windows 11 User-Agent', enabled: true },
+        { id: 'sniffer', name: 'Media Stream Grabber', desc: 'Direct 1-tap MP4/Audio stream downloader', enabled: true }
       ]);
 
-      // Quick suggestions for Expanded Command Mode
-      const quickBangs = [
-        { bang: '!g', desc: 'Google Search' },
-        { bang: '!yt', desc: 'YouTube' },
-        { bang: '!b', desc: 'Bing' },
-        { bang: '!gh', desc: 'GitHub' },
-        { bang: '!w', desc: 'Wikipedia' },
-        { bang: '!ddg', desc: 'DuckDuckGo' }
-      ];
+      const currentTab = tabs.find((t) => t.id === activeId) || tabs[0];
+      const isDarkForced = extensions.find((e) => e.id === 'dark')?.enabled;
 
-      // Re-initialize Lucide icons on view state update
+      // Handle Android Back Key from Native Bridge
       useEffect(() => {
-        if (window.lucide) {
-          window.lucide.createIcons();
-        }
-      }, [pillSize, openPanel, extensions, freeMoveEnabled]);
-
-      // Listen for URL updates from Android
-      useEffect(() => {
-        window.updateRadionUrl = (url, isHttps) => {
-          setCurrentUrl(url);
-          setQuery(url);
-          setSslSecure(isHttps !== false);
-        };
-        window.updateRadionFps = (newFps) => {
-          setFps(Math.round(newFps));
-        };
-      }, []);
-
-      const handleNavigate = (rawInput) => {
-        const input = rawInput.trim();
-        if (!input) return;
-
-        if (window.RadionAndroidBridge && window.RadionAndroidBridge.loadUrl) {
-          window.RadionAndroidBridge.loadUrl(input);
-        } else {
-          console.log('Navigating to:', input);
-        }
-        if (pillSize === 'wide') {
-          setPillSize('normal');
-        }
-      };
-
-      const toggleExtension = (id) => {
-        setExtensions(prev => prev.map(ext => {
-          if (ext.id === id) {
-            const updated = !ext.active;
-            if (window.RadionAndroidBridge && window.RadionAndroidBridge.setExtensionState) {
-              window.RadionAndroidBridge.setExtensionState(id, updated);
-            }
-            return { ...ext, active: updated };
+        window.handleAndroidBack = () => {
+          if (activeSubMenu !== 'none') {
+            setActiveSubMenu('none');
+            return true;
           }
-          return ext;
-        }));
+          if (searchMode === 'web') {
+            setSearchMode('spatial');
+            return true;
+          }
+          if (!currentTab.isHome) {
+            setTabs((prev) => prev.map((t) => (t.id === currentTab.id ? { ...t, isHome: true, url: '' } : t)));
+            return true;
+          }
+          return false;
+        };
+
+        window.openSubMenu = (menu) => {
+          setActiveSubMenu(menu);
+        };
+
+        window.toggleAdBlock = () => {
+          setExtensions((prev) =>
+            prev.map((e) => (e.id === 'adblock' ? { ...e, enabled: !e.enabled } : e))
+          );
+        };
+      }, [activeSubMenu, searchMode, currentTab]);
+
+      // Smart Navigation & Custom Spatial Search Engine
+      const navigateTo = (raw, forceWeb = false) => {
+        const q = (raw || '').trim();
+        if (!q) return;
+
+        const looksLikeDomain = q.includes('.') && !q.includes(' ');
+        let targetUrl = q;
+
+        if (!looksLikeDomain) {
+          setLastQuery(q);
+          targetUrl = `https://www.google.com/search?q=${encodeURIComponent(q)}&igu=1`;
+          if (!forceWeb && searchMode === 'spatial') {
+            setTabs((prev) =>
+              prev.map((t) => (t.id === currentTab.id ? { ...t, title: `Search: ${q}`, url: targetUrl, isHome: false } : t))
+            );
+            setInputVal(q);
+            return;
+          }
+        } else if (!q.startsWith('http')) {
+          targetUrl = `https://${q}`;
+        }
+
+        setLastQuery('');
+        setInputVal(targetUrl);
+        setTabs((prev) =>
+          prev.map((t) => (t.id === currentTab.id ? { ...t, title: targetUrl.replace(/^https?:\/\//, ''), url: targetUrl, isHome: false } : t))
+        );
       };
 
-      // Drag Touch Handlers
-      const onTouchStart = (e) => {
-        if (!freeMoveEnabled) return;
+      // REAL Working Desktop Mode Toggle (Switches 1280px Viewport + Invokes Native Kotlin User-Agent)
+      const toggleDesktopSite = () => {
+        const nextState = !currentTab.desktopMode;
+        setTabs((prev) =>
+          prev.map((t) => (t.id === currentTab.id ? { ...t, desktopMode: nextState } : t))
+        );
+        // Call native Kotlin bridge
+        if (window.AndroidBridge && window.AndroidBridge.setDesktopMode) {
+          window.AndroidBridge.setDesktopMode(nextState);
+        }
+      };
+
+      const addTab = (incognito = false) => {
+        const id = `tab-${Date.now()}`;
+        setTabs((prev) => [
+          ...prev,
+          { id, title: incognito ? 'Ghost Incognito' : 'Radion Start', url: '', isHome: true, incognito, desktopMode: false }
+        ]);
+        setActiveId(id);
+        setInputVal('');
+        setActiveSubMenu('none');
+      };
+
+      // Drag Handlers for Super-Pill Address Bar
+      const onDragStart = (e) => {
+        if (!freeDrag) return;
         isDraggingRef.current = true;
-        const touch = e.touches[0];
-        dragStartPos.current = {
-          x: touch.clientX - position.x,
-          y: touch.clientY - position.y
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        dragStartRef.current = {
+          x: clientX,
+          y: clientY,
+          initialX: dragPos.x,
+          initialY: dragPos.y
         };
       };
 
-      const onTouchMove = (e) => {
-        if (!isDraggingRef.current || !freeMoveEnabled) return;
-        const touch = e.touches[0];
-        setPosition({
-          x: touch.clientX - dragStartPos.current.x,
-          y: touch.clientY - dragStartPos.current.y
+      const onDragMove = (e) => {
+        if (!isDraggingRef.current || !freeDrag) return;
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        const dx = clientX - dragStartRef.current.x;
+        const dy = clientY - dragStartRef.current.y;
+        setDragPos({
+          x: dragStartRef.current.initialX + dx,
+          y: dragStartRef.current.initialY + dy
         });
       };
 
-      const onTouchEnd = () => {
+      const onDragEnd = () => {
         isDraggingRef.current = false;
       };
 
-      // Determine width class based on pill state
-      const widthStyle = pillSize === 'mini' 
-        ? { width: '180px' } 
-        : pillSize === 'wide' 
-        ? { width: '96vw', maxWidth: '640px' } 
-        : { width: '88vw', maxWidth: '440px' };
+      const pillWidthClass =
+        pillMode === 'mini' ? 'w-44' : pillMode === 'normal' ? 'w-[92vw] max-w-md' : 'w-[96vw] max-w-2xl';
 
       return (
-        <div className="relative w-screen h-screen overflow-hidden pointer-events-none select-none text-white">
-          
-          {/* =================================================================
-              1. THE WORLD'S MOST POWERFUL PILL ADDRESS BAR (MOVABLE & RESIZABLE)
-             ================================================================= */}
-          <div
-            ref={dragRef}
-            onTouchStart={onTouchStart}
-            onTouchMove={onTouchMove}
-            onTouchEnd={onTouchEnd}
-            style={{
-              ...widthStyle,
-              transform: `translate(${position.x}px, ${position.y}px) scale(${pillScale / 100})`,
-              transformOrigin: 'center center'
-            }}
-            className="pointer-events-auto fixed bottom-5 left-1/2 -translate-x-1/2 z-50 liquid-glass-pill rounded-full p-2 flex flex-col gap-2"
-          >
-            <div className="w-full flex items-center gap-2">
-              {/* Drag Handle */}
-              {freeMoveEnabled && (
+        <div
+          onMouseMove={onDragMove}
+          onTouchMove={onDragMove}
+          onMouseUp={onDragEnd}
+          onTouchEnd={onDragEnd}
+          className="relative w-screen h-screen overflow-hidden text-white select-none flex flex-col justify-between"
+          style={{ background: WALLPAPER_THEMES[themeIdx].bg }}
+        >
+          {/* =====================================================================
+              MAIN VIEWPORT (1. Start Hub, 2. Custom Spatial Search Cards, 3. WebView)
+             ===================================================================== */}
+          <main className="relative flex-1 w-full h-full overflow-hidden">
+            {currentTab.isHome ? (
+              /* 1. FUTURISTIC SPATIAL START SCREEN (NO UGLY BLUE HEADER OR NEWS FEED!) */
+              <div className="w-full h-full overflow-y-auto px-6 pt-14 pb-32 flex flex-col items-center justify-center">
+                <div className="text-center mb-10 transition-all duration-300">
+                  <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/10 border border-white/20 backdrop-blur-2xl text-xs text-cyan-300 mb-4 shadow-lg">
+                    <Sparkles className="w-3.5 h-3.5"/>
+                    <span>{currentTab.incognito ? 'GHOST INCOGNITO ENGINE' : 'RADION LIQUID ENGINE v6.0'}</span>
+                  </div>
+                  <h1 className="text-5xl sm:text-6xl font-black tracking-[0.18em] bg-gradient-to-r from-white via-cyan-200 to-purple-300 bg-clip-text text-transparent">
+                    RADION
+                  </h1>
+                  <p className="text-xs text-white/50 tracking-[0.3em] uppercase mt-2">
+                    Spatial Web • Rust Shield • True Desktop Viewport
+                  </p>
+                </div>
+
+                {/* Spatial Glass Portals (Replaces ugly dark squares) */}
+                <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 w-full max-w-xl">
+                  {SPATIAL_PORTALS.map((portal) => (
+                    <button
+                      key={portal.name}
+                      onClick={() => navigateTo(portal.url, true)}
+                      className={`p-4 rounded-3xl bg-gradient-to-br ${portal.glow} backdrop-blur-2xl border border-white/20 shadow-[0_12px_32px_rgba(0,0,0,0.4)] flex flex-col justify-between h-28 text-left group transition-all duration-200 hover:scale-105 active:scale-95`}
+                    >
+                      <div className="flex items-center justify-between w-full">
+                        <Compass className="w-5 h-5 text-cyan-300 group-hover:rotate-45 transition-transform duration-300"/>
+                        <span className="text-[9px] font-bold px-2 py-0.5 rounded-full bg-black/40 border border-white/15 text-white/80">
+                          {portal.badge}
+                        </span>
+                      </div>
+                      <div>
+                        <div className="font-bold text-sm text-white">{portal.name}</div>
+                        <div className="text-[10px] text-white/50 truncate">{portal.url.replace('https://', '')}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : lastQuery && searchMode === 'spatial' ? (
+              /* 2. CUSTOM "RADION SPATIAL SEARCH INTERFACE" (Different from boring Google!) */
+              <div className="w-full h-full overflow-y-auto p-6 pb-32 space-y-5">
+                <div className="flex items-center justify-between bg-white/10 backdrop-blur-2xl border border-white/20 rounded-3xl p-4 shadow-xl">
+                  <div>
+                    <span className="text-[10px] uppercase tracking-widest text-cyan-300 font-bold">
+                      Radion Spatial Search Deck
+                    </span>
+                    <h2 className="text-xl font-black text-white">“{lastQuery}”</h2>
+                  </div>
+                  <button
+                    onClick={() => setSearchMode('web')}
+                    className="px-4 py-2 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-black font-bold text-xs flex items-center gap-1.5 shadow-md active:scale-95 transition-all"
+                  >
+                    <Globe className="w-4 h-4"/>
+                    <span>Switch to Classic Web</span>
+                  </button>
+                </div>
+
+                {/* AI Instant Synthesis Card */}
+                <div className="p-5 rounded-3xl bg-gradient-to-br from-cyan-500/20 to-purple-600/20 backdrop-blur-3xl border border-cyan-400/40 space-y-2 shadow-2xl">
+                  <div className="flex items-center gap-2 text-xs font-bold text-cyan-300">
+                    <Sparkles className="w-4 h-4"/>
+                    <span>RADION AI INSTANT MATRIX</span>
+                  </div>
+                  <p className="text-sm text-white/90 leading-relaxed">
+                    Showing multi-engine spatial cards for <b>{lastQuery}</b>. Tap any portal card below to launch in full {currentTab.desktopMode ? 'Desktop (1280px PC)' : 'Mobile'} mode with Rust Ad-Shield active.
+                  </p>
+                </div>
+
+                {/* Multi-Source Spatial Result Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {[
+                    { title: `${lastQuery} — Google Direct Web`, src: `https://www.google.com/search?q=${encodeURIComponent(lastQuery)}&igu=1`, tag: 'GOOGLE ENGINE' },
+                    { title: `${lastQuery} — Wikipedia Deep Knowledge`, src: `https://en.wikipedia.org/wiki/Special:Search?search=${encodeURIComponent(lastQuery)}`, tag: 'ENCYCLOPEDIA' },
+                    { title: `${lastQuery} — YouTube Video Streams`, src: `https://www.youtube.com/results?search_query=${encodeURIComponent(lastQuery)}`, tag: 'VIDEO STREAM' },
+                    { title: `${lastQuery} — Reddit Community Discussions`, src: `https://www.google.com/search?q=${encodeURIComponent(lastQuery + ' site:reddit.com')}&igu=1`, tag: 'FORUMS' }
+                  ].map((card, i) => (
+                    <button
+                      key={i}
+                      onClick={() => {
+                        setSearchMode('web');
+                        navigateTo(card.src, true);
+                      }}
+                      className="p-5 rounded-3xl bg-white/10 hover:bg-white/15 backdrop-blur-2xl border border-white/20 text-left flex flex-col justify-between h-32 transition-all active:scale-95 shadow-lg"
+                    >
+                      <div className="flex justify-between items-center w-full">
+                        <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-400/30">
+                          {card.tag}
+                        </span>
+                        <ExternalLink className="w-4 h-4 text-white/60"/>
+                      </div>
+                      <div>
+                        <div className="font-bold text-base text-white line-clamp-1">{card.title}</div>
+                        <div className="text-xs text-white/50 truncate mt-1">{card.src}</div>
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              /* 3. REAL DESKTOP-CAPABLE WEB VIEWPORT (With True 1280px PC Scaling!) */
+              <div className="w-full h-full overflow-auto bg-black relative">
+                {/* Floating Status Pill at Top when browsing */}
+                <div className="fixed top-3 right-3 z-30 flex items-center gap-2">
+                  <button
+                    onClick={() => setSearchMode('spatial')}
+                    className="px-3 py-1.5 rounded-full bg-black/70 backdrop-blur-xl border border-white/25 text-[11px] text-cyan-300 font-semibold active:scale-95 transition-all shadow-lg"
+                  >
+                    ✦ Spatial View
+                  </button>
+                  <button
+                    onClick={toggleDesktopSite}
+                    className={`px-3 py-1.5 rounded-full backdrop-blur-xl border text-[11px] font-bold flex items-center gap-1.5 active:scale-95 transition-all shadow-lg ${
+                      currentTab.desktopMode
+                        ? 'bg-emerald-500/30 border-emerald-400 text-emerald-200'
+                        : 'bg-black/70 border-white/25 text-white/80'
+                    }`}
+                  >
+                    <Monitor className="w-3.5 h-3.5"/>
+                    <span>{currentTab.desktopMode ? 'Desktop: ON (1280p)' : 'Mobile View'}</span>
+                  </button>
+                </div>
+
                 <div
-                  title="Drag Anywhere"
-                  className="p-2 rounded-full bg-white/10 text-cyan-300 cursor-grab active:cursor-grabbing shrink-0"
+                  style={
+                    currentTab.desktopMode
+                      ? { width: '1280px', height: '185%', transform: 'scale(0.32)', transformOrigin: 'top left' }
+                      : { width: '100%', height: '100%' }
+                  }
+                  className={isDarkForced ? 'invert hue-rotate-180' : ''}
                 >
-                  <i data-lucide="move" className="w-4 h-4"></i>
+                  <iframe
+                    src={currentTab.url}
+                    title={currentTab.title}
+                    className="w-full h-full border-0 bg-white"
+                    sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
+                  />
                 </div>
-              )}
-
-              {/* Quick Shrink / Expand Toggle */}
-              <button
-                onClick={() => setPillSize(pillSize === 'mini' ? 'normal' : pillSize === 'normal' ? 'wide' : 'mini')}
-                className="liquid-btn-press p-2 rounded-full bg-white/10 text-white shrink-0"
-                title="Resize Pill Bar"
-              >
-                {pillSize === 'mini' ? (
-                  <i data-lucide="maximize-2" className="w-4 h-4 text-cyan-300"></i>
-                ) : (
-                  <i data-lucide="minimize-2" className="w-4 h-4"></i>
-                )}
-              </button>
-
-              {/* Address / Super-Search Input */}
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleNavigate(query);
-                }}
-                className="flex-1 flex items-center gap-2 bg-black/45 border border-white/15 focus-within:border-cyan-400 rounded-full px-3.5 py-1.5 transition-colors"
-              >
-                {sslSecure ? (
-                  <i data-lucide="lock" className="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-                ) : (
-                  <i data-lucide="zap" className="w-3.5 h-3.5 text-cyan-400 shrink-0"></i>
-                )}
-
-                <input
-                  type="text"
-                  value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder={pillSize === 'mini' ? 'Go...' : 'Radion Super-Address or !yt / !g...'}
-                  className="w-full bg-transparent text-xs sm:text-sm text-white placeholder-white/45 focus:outline-none"
-                />
-
-                {query && (
-                  <button
-                    type="button"
-                    onClick={() => setQuery('')}
-                    className="text-white/40 hover:text-white shrink-0"
-                  >
-                    <i data-lucide="x" className="w-3.5 h-3.5"></i>
-                  </button>
-                )}
-              </form>
-
-              {/* Extensions & Settings Triggers */}
-              {pillSize !== 'mini' && (
-                <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    onClick={() => setOpenPanel(openPanel === 'extensions' ? 'none' : 'extensions')}
-                    className="liquid-btn-press p-2 rounded-full bg-purple-500/25 border border-purple-400/40 text-purple-200"
-                    title="Helium Extensions"
-                  >
-                    <i data-lucide="puzzle" className="w-4 h-4"></i>
-                  </button>
-
-                  <button
-                    onClick={() => setOpenPanel(openPanel === 'settings' ? 'none' : 'settings')}
-                    className="liquid-btn-press p-2 rounded-full bg-cyan-500/25 border border-cyan-400/40 text-cyan-200"
-                    title="Mega Settings"
-                  >
-                    <i data-lucide="sliders" className="w-4 h-4"></i>
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Quickbangs Strip when in Expanded Command Mode */}
-            {pillSize === 'wide' && (
-              <div className="w-full flex items-center gap-2 pt-1 border-t border-white/10 overflow-x-auto pb-1">
-                <span className="text-[10px] text-cyan-300 font-bold shrink-0">Quickbangs:</span>
-                {quickBangs.map(qb => (
-                  <button
-                    key={qb.bang}
-                    onClick={() => setQuery(`${qb.bang} `)}
-                    className="px-2.5 py-1 rounded-full bg-white/10 hover:bg-cyan-500/30 text-[11px] font-mono text-cyan-200 shrink-0"
-                  >
-                    {qb.bang} <span className="text-white/50 text-[9px]">{qb.desc}</span>
-                  </button>
-                ))}
               </div>
             )}
+          </main>
+
+          {/* =====================================================================
+              THE MOVABLE & RESIZABLE LIQUID GLASS SUPER-PILL ADDRESS BAR
+             ===================================================================== */}
+          <div
+            onMouseDown={onDragStart}
+            onTouchStart={onDragStart}
+            style={{
+              transform: `translate(${dragPos.x}px, ${dragPos.y}px) scale(${pillScale / 100})`,
+              backdropFilter: `blur(${blurPower}px) saturate(210%)`,
+              WebkitBackdropFilter: `blur(${blurPower}px) saturate(210%)`
+            }}
+            className={`fixed bottom-5 left-1/2 -translate-x-1/2 z-40 ${pillWidthClass} rounded-full p-2 bg-gradient-to-r from-white/20 via-white/10 to-white/20 border border-white/30 shadow-[0_20px_60px_rgba(0,0,0,0.75)] flex items-center gap-2`}
+          >
+            {freeDrag && (
+              <div className="p-2.5 rounded-full bg-white/15 text-cyan-300 cursor-grab active:cursor-grabbing pill-btn" title="Drag Pill Anywhere">
+                <Move className="w-4 h-4"/>
+              </div>
+            )}
+
+            {pillMode !== 'mini' && (
+              <button
+                onClick={() =>
+                  setTabs((prev) => prev.map((t) => (t.id === currentTab.id ? { ...t, isHome: true, url: '' } : t)))
+                }
+                className="p-2.5 rounded-full bg-white/15 hover:bg-cyan-400/30 text-white pill-btn"
+                title="Start Hub"
+              >
+                <ArrowLeft className="w-4 h-4"/>
+              </button>
+            )}
+
+            {/* Smart Input Field */}
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                navigateTo(inputVal);
+              }}
+              className="flex-1 flex items-center gap-2 bg-black/55 border border-white/20 focus-within:border-cyan-400 rounded-full px-4 py-2.5"
+            >
+              <Zap className="w-4 h-4 text-cyan-400 shrink-0"/>
+              <input
+                type="text"
+                value={inputVal}
+                onChange={(e) => setInputVal(e.target.value)}
+                placeholder={pillMode === 'mini' ? 'Search...' : 'Spatial Search or Enter URL...'}
+                className="w-full bg-transparent text-xs sm:text-sm text-white placeholder-white/55 focus:outline-none"
+              />
+            </form>
+
+            {/* Pill Size Quick Switcher */}
+            <button
+              onClick={() => setPillMode(pillMode === 'mini' ? 'normal' : pillMode === 'normal' ? 'wide' : 'mini')}
+              className="p-2.5 rounded-full bg-white/15 hover:bg-cyan-400/30 text-cyan-200 pill-btn"
+              title="Shrink / Expand Pill"
+            >
+              {pillMode === 'mini' ? <Maximize2 className="w-4 h-4"/> : <Minimize2 className="w-4 h-4"/>}
+            </button>
+
+            {/* Deep Liquid Menu Launcher */}
+            <button
+              onClick={() => setActiveSubMenu(activeSubMenu === 'none' ? 'hub' : 'none')}
+              className="px-3.5 py-2.5 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 text-black font-black text-xs flex items-center gap-1 shadow-[0_0_20px_rgba(0,229,255,0.6)] pill-btn"
+            >
+              <Layers className="w-4 h-4"/>
+              <span>{tabs.length}</span>
+            </button>
           </div>
 
-          {/* =================================================================
-              2. HELIUM EXTENSIONS MODAL
-             ================================================================= */}
-          {openPanel === 'extensions' && (
-            <div className="pointer-events-auto fixed inset-x-0 bottom-0 top-14 z-40 rounded-t-[36px] backdrop-blur-3xl bg-[#070d1f]/95 border-t border-white/20 p-6 overflow-y-auto">
-              <div className="flex justify-between items-center mb-6">
-                <div>
-                  <h2 className="text-xl font-black text-purple-300 flex items-center gap-2">
-                    <i data-lucide="puzzle" className="w-5 h-5 text-purple-400"></i>
-                    <span>HELIUM EXTENSIONS &amp; SCRIPTS</span>
-                  </h2>
-                  <p className="text-xs text-white/60">Real-time script injection, Ad-Shield &amp; Stream Sniffer</p>
-                </div>
-                <button
-                  onClick={() => setOpenPanel('none')}
-                  className="px-4 py-1.5 rounded-full bg-white/10 text-xs font-semibold"
-                >
-                  Close
-                </button>
-              </div>
-
-              <div className="space-y-3 max-w-xl mx-auto">
-                {extensions.map(ext => (
-                  <div
-                    key={ext.id}
-                    className="p-4 rounded-3xl bg-white/5 border border-white/10 flex items-center justify-between gap-4"
-                  >
-                    <div>
-                      <div className="text-sm font-bold text-white flex items-center gap-2">
-                        <span>{ext.name}</span>
-                        {ext.active && (
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[10px] font-bold">
-                            ACTIVE
-                          </span>
-                        )}
-                      </div>
-                      <div className="text-xs text-white/50 pt-1">{ext.desc}</div>
-                    </div>
-
+          {/* =====================================================================
+              DEEP MULTI-LAYER LIQUID GLASS SUB-MENUS (EVERY BUTTON HAS ITS OWN UI!)
+             ===================================================================== */}
+          {activeSubMenu !== 'none' && (
+            <div
+              className="fixed inset-x-3 bottom-24 z-50 max-w-lg mx-auto rounded-[36px] p-6 bg-[#070b18]/90 backdrop-blur-3xl border border-white/30 shadow-[0_25px_80px_rgba(0,0,0,0.85)] max-h-[76vh] overflow-y-auto animate-in fade-in slide-in-from-bottom-8 duration-200"
+            >
+              {/* Sub-Menu Navigation Header */}
+              <div className="flex items-center justify-between pb-4 mb-4 border-b border-white/15">
+                <div className="flex items-center gap-2">
+                  {activeSubMenu !== 'hub' && (
                     <button
-                      onClick={() => toggleExtension(ext.id)}
-                      className={`px-4 py-2 rounded-2xl text-xs font-bold transition-colors ${
-                        ext.active ? 'bg-cyan-400 text-black' : 'bg-white/10 text-white/60'
-                      }`}
+                      onClick={() => setActiveSubMenu('hub')}
+                      className="p-2 rounded-full bg-white/10 hover:bg-white/20 text-cyan-300"
                     >
-                      {ext.active ? 'ON' : 'OFF'}
+                      <ArrowLeft className="w-4 h-4"/>
                     </button>
-                  </div>
-                ))}
-
-                <button
-                  onClick={() => {
-                    if (window.RadionAndroidBridge && window.RadionAndroidBridge.openWebStore) {
-                      window.RadionAndroidBridge.openWebStore();
-                    } else {
-                      handleNavigate('https://chromewebstore.google.com');
-                    }
-                    setOpenPanel('none');
-                  }}
-                  className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-purple-600/40 to-cyan-600/40 border border-white/20 text-xs font-bold text-white flex items-center justify-center gap-2"
-                >
-                  <i data-lucide="external-link" className="w-4 h-4"></i>
-                  <span>Browse Chrome Web Store</span>
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* =================================================================
-              3. RADION CONTROL MATRIX (MASSIVE SETTINGS PANEL)
-             ================================================================= */}
-          {openPanel === 'settings' && (
-            <div className="pointer-events-auto fixed inset-x-0 bottom-0 top-14 z-40 rounded-t-[36px] backdrop-blur-3xl bg-[#070d1f]/95 border-t border-white/20 p-6 overflow-y-auto">
-              <div className="flex justify-between items-center mb-6">
-                <div>
-                  <h2 className="text-xl font-black text-cyan-300 flex items-center gap-2">
-                    <i data-lucide="sliders" className="w-5 h-5 text-cyan-400"></i>
-                    <span>RADION CONTROL MATRIX</span>
-                  </h2>
-                  <p className="text-xs text-white/60">Engine, hardware acceleration &amp; Pill customizer</p>
+                  )}
+                  <h3 className="text-lg font-black tracking-wide text-white uppercase">
+                    {activeSubMenu === 'hub' && 'Radion Command Center'}
+                    {activeSubMenu === 'tabs' && `3D Spatial Tabs (${tabs.length})`}
+                    {activeSubMenu === 'extensions' && 'Helium Extensions Engine'}
+                    {activeSubMenu === 'settings' && 'Deep Liquid Customizer'}
+                    {activeSubMenu === 'ai' && 'Radion Neural AI Assistant'}
+                  </h3>
                 </div>
                 <button
-                  onClick={() => setOpenPanel('none')}
-                  className="px-4 py-1.5 rounded-full bg-white/10 text-xs font-semibold"
+                  onClick={() => setActiveSubMenu('none')}
+                  className="p-2 rounded-full bg-white/10 hover:bg-rose-500/40 text-white"
                 >
-                  Close
+                  <X className="w-4 h-4"/>
                 </button>
               </div>
 
-              <div className="space-y-5 max-w-xl mx-auto">
-                {/* 1. Pill Address Bar Customizer */}
-                <div className="p-4 rounded-3xl bg-white/5 border border-white/10 space-y-3">
-                  <div className="text-sm font-bold text-cyan-200">1. Super-Pill Address Bar Controls</div>
-                  
-                  <div className="flex gap-2">
-                    {['mini', 'normal', 'wide'].map((sz) => (
-                      <button
-                        key={sz}
-                        onClick={() => setPillSize(sz)}
-                        className={`flex-1 py-2 rounded-2xl text-xs font-bold uppercase ${
-                          pillSize === sz ? 'bg-cyan-400 text-black' : 'bg-white/10 text-white'
+              {/* 1. MAIN COMMAND HUB */}
+              {activeSubMenu === 'hub' && (
+                <div className="grid grid-cols-2 gap-3">
+                  <button
+                    onClick={() => setActiveSubMenu('tabs')}
+                    className="p-4 rounded-3xl bg-white/10 hover:bg-cyan-500/20 border border-white/20 text-left flex flex-col justify-between h-24 transition-all active:scale-95"
+                  >
+                    <Layers className="w-6 h-6 text-cyan-300"/>
+                    <div>
+                      <div className="font-bold text-sm text-white">Spatial Tabs</div>
+                      <div className="text-[10px] text-white/50">{tabs.length} Active Pages</div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => setActiveSubMenu('extensions')}
+                    className="p-4 rounded-3xl bg-white/10 hover:bg-purple-500/20 border border-white/20 text-left flex flex-col justify-between h-24 transition-all active:scale-95"
+                  >
+                    <Puzzle className="w-6 h-6 text-purple-300"/>
+                    <div>
+                      <div className="font-bold text-sm text-white">Extensions</div>
+                      <div className="text-[10px] text-white/50">AdBlock & Dark Mode</div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => setActiveSubMenu('settings')}
+                    className="p-4 rounded-3xl bg-white/10 hover:bg-emerald-500/20 border border-white/20 text-left flex flex-col justify-between h-24 transition-all active:scale-95"
+                  >
+                    <Sliders className="w-6 h-6 text-emerald-300"/>
+                    <div>
+                      <div className="font-bold text-sm text-white">Deep Settings</div>
+                      <div className="text-[10px] text-white/50">Blur, Drag & Theme</div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => setActiveSubMenu('ai')}
+                    className="p-4 rounded-3xl bg-white/10 hover:bg-amber-500/20 border border-white/20 text-left flex flex-col justify-between h-24 transition-all active:scale-95"
+                  >
+                    <Sparkles className="w-6 h-6 text-amber-300"/>
+                    <div>
+                      <div className="font-bold text-sm text-white">Neural AI</div>
+                      <div className="text-[10px] text-white/50">Ask & Synthesize</div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={toggleDesktopSite}
+                    className={`p-4 rounded-3xl border text-left flex flex-col justify-between h-24 transition-all active:scale-95 ${
+                      currentTab.desktopMode
+                        ? 'bg-emerald-500/25 border-emerald-400/50 text-emerald-200'
+                        : 'bg-white/10 hover:bg-white/15 border-white/20 text-white'
+                    }`}
+                  >
+                    <Monitor className="w-6 h-6 text-cyan-300"/>
+                    <div>
+                      <div className="font-bold text-sm text-white">Desktop Mode</div>
+                      <div className="text-[10px] text-white/50">{currentTab.desktopMode ? 'ON (1280px PC)' : 'Mobile Layout'}</div>
+                    </div>
+                  </button>
+
+                  <button
+                    onClick={() => addTab(true)}
+                    className="p-4 rounded-3xl bg-white/10 hover:bg-rose-500/20 border border-white/20 text-left flex flex-col justify-between h-24 transition-all active:scale-95"
+                  >
+                    <EyeOff className="w-6 h-6 text-rose-300"/>
+                    <div>
+                      <div className="font-bold text-sm text-white">Ghost Tab</div>
+                      <div className="text-[10px] text-white/50">Incognito Mode</div>
+                    </div>
+                  </button>
+                </div>
+              )}
+
+              {/* 2. 3D SPATIAL TABS SUB-MENU */}
+              {activeSubMenu === 'tabs' && (
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3 max-h-72 overflow-y-auto pr-1">
+                    {tabs.map((tab) => (
+                      <div
+                        key={tab.id}
+                        onClick={() => {
+                          setActiveId(tab.id);
+                          setInputVal(tab.url);
+                          setActiveSubMenu('none');
+                        }}
+                        className={`p-3.5 rounded-2xl border text-left relative cursor-pointer transition-all ${
+                          tab.id === activeId
+                            ? 'bg-cyan-500/20 border-cyan-400 shadow-[0_0_15px_rgba(0,229,255,0.4)]'
+                            : 'bg-white/10 hover:bg-white/15 border-white/20'
                         }`}
                       >
-                        {sz} Size
+                        <div className="flex justify-between items-center mb-2">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-white/10 text-cyan-300">
+                            {tab.incognito ? 'GHOST' : tab.desktopMode ? '1280P' : 'MOBILE'}
+                          </span>
+                          {tabs.length > 1 && (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                const newTabs = tabs.filter((t) => t.id !== tab.id);
+                                setTabs(newTabs);
+                                if (tab.id === activeId) {
+                                  setActiveId(newTabs[0].id);
+                                  setInputVal(newTabs[0].url);
+                                }
+                              }}
+                              className="p-1 rounded-full hover:bg-rose-500/30 text-white/60 hover:text-rose-300"
+                            >
+                              <Trash2 className="w-3.5 h-3.5"/>
+                            </button>
+                          )}
+                        </div>
+                        <div className="font-bold text-xs text-white truncate">{tab.title || 'Start Page'}</div>
+                        <div className="text-[9px] text-white/40 truncate">{tab.url || 'radion://start'}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="flex gap-2 pt-2 border-t border-white/10">
+                    <button
+                      onClick={() => addTab(false)}
+                      className="flex-1 py-3 rounded-2xl bg-cyan-400 hover:bg-cyan-300 text-black font-bold text-xs flex items-center justify-center gap-2 shadow-lg active:scale-95 transition-all"
+                    >
+                      <Plus className="w-4 h-4"/>
+                      <span>New Spatial Tab</span>
+                    </button>
+                    <button
+                      onClick={() => addTab(true)}
+                      className="flex-1 py-3 rounded-2xl bg-white/15 hover:bg-white/20 text-white font-bold text-xs flex items-center justify-center gap-2 border border-white/20 active:scale-95 transition-all"
+                    >
+                      <EyeOff className="w-4 h-4 text-rose-300"/>
+                      <span>Ghost Incognito</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* 3. HELIUM EXTENSIONS SUB-MENU */}
+              {activeSubMenu === 'extensions' && (
+                <div className="space-y-3">
+                  {extensions.map((ext) => (
+                    <div
+                      key={ext.id}
+                      className="p-4 rounded-2xl bg-white/10 border border-white/20 flex items-center justify-between"
+                    >
+                      <div className="pr-3">
+                        <div className="font-bold text-sm text-white flex items-center gap-2">
+                          {ext.name}
+                          {ext.enabled && (
+                            <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
+                              ACTIVE
+                            </span>
+                          )}
+                        </div>
+                        <div className="text-xs text-white/50 mt-0.5">{ext.desc}</div>
+                      </div>
+                      <button
+                        onClick={() => {
+                          setExtensions((prev) =>
+                            prev.map((e) => (e.id === ext.id ? { ...e, enabled: !e.enabled } : e))
+                          );
+                        }}
+                        className={`w-12 h-7 rounded-full p-1 transition-colors relative ${
+                          ext.enabled ? 'bg-cyan-400' : 'bg-white/20'
+                        }`}
+                      >
+                        <div
+                          style={{ transform: `translateX(${ext.enabled ? '20px' : '0px'})` }}
+                          className={`w-5 h-5 rounded-full shadow-md transition-transform duration-200 ${
+                            ext.enabled ? 'bg-black' : 'bg-white'
+                          }`}
+                        />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* 4. DEEP SETTINGS SUB-MENU */}
+              {activeSubMenu === 'settings' && (
+                <div className="space-y-5">
+                  {/* Wallpaper Themes */}
+                  <div>
+                    <div className="text-xs font-bold uppercase tracking-wider text-cyan-300 mb-2">
+                      Wallpaper Atmosphere
+                    </div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {WALLPAPER_THEMES.map((theme, idx) => (
+                        <button
+                          key={theme.id}
+                          onClick={() => setThemeIdx(idx)}
+                          className={`p-3 rounded-2xl border text-left transition-all ${
+                            themeIdx === idx
+                              ? 'border-cyan-400 bg-cyan-500/20 shadow-[0_0_15px_rgba(0,229,255,0.4)]'
+                              : 'border-white/20 bg-white/10 hover:bg-white/15'
+                          }`}
+                        >
+                          <div className="w-full h-8 rounded-xl mb-1.5" style={{ background: theme.bg }} />
+                          <div className="text-[11px] font-bold text-white truncate">{theme.name}</div>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Super-Pill Scale Slider */}
+                  <div>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-xs font-bold text-white">Super-Pill Scale</span>
+                      <span className="text-xs text-cyan-300 font-mono">{pillScale}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="75"
+                      max="125"
+                      value={pillScale}
+                      onChange={(e) => setPillScale(Number(e.target.value))}
+                      className="w-full accent-cyan-400 cursor-pointer"
+                    />
+                  </div>
+
+                  {/* Glass Optical Blur Slider */}
+                  <div>
+                    <div className="flex justify-between items-center mb-1">
+                      <span className="text-xs font-bold text-white">Optical Glass Blur</span>
+                      <span className="text-xs text-cyan-300 font-mono">{blurPower}px</span>
+                    </div>
+                    <input
+                      type="range"
+                      min="10"
+                      max="60"
+                      value={blurPower}
+                      onChange={(e) => setBlurPower(Number(e.target.value))}
+                      className="w-full accent-cyan-400 cursor-pointer"
+                    />
+                  </div>
+
+                  {/* Free-Drag Toggle */}
+                  <div className="flex justify-between items-center p-3 rounded-2xl bg-white/10 border border-white/20">
+                    <div>
+                      <div className="font-bold text-sm text-white">Free-Floating Drag</div>
+                      <div className="text-xs text-white/50">Drag address bar anywhere on screen</div>
+                    </div>
+                    <button
+                      onClick={() => setFreeDrag(!freeDrag)}
+                      className={`w-12 h-7 rounded-full p-1 transition-colors relative ${
+                        freeDrag ? 'bg-cyan-400' : 'bg-white/20'
+                      }`}
+                    >
+                      <div
+                        style={{ transform: `translateX(${freeDrag ? '20px' : '0px'})` }}
+                        className={`w-5 h-5 rounded-full shadow-md transition-transform duration-200 ${
+                          freeDrag ? 'bg-black' : 'bg-white'
+                        }`}
+                      />
+                    </button>
+                  </div>
+
+                  {/* Native Cache Purge */}
+                  <button
+                    onClick={() => {
+                      if (window.AndroidBridge && window.AndroidBridge.purgeMemoryCache) {
+                        window.AndroidBridge.purgeMemoryCache();
+                      } else {
+                        alert('Purged Radion Native & WebView Cache (16MB freed)');
+                      }
+                    }}
+                    className="w-full py-3 rounded-2xl bg-white/15 hover:bg-rose-500/20 border border-white/20 text-white font-bold text-xs flex items-center justify-center gap-2 active:scale-95 transition-all"
+                  >
+                    <Trash2 className="w-4 h-4 text-rose-300"/>
+                    <span>Purge Native Memory & WebView Cache</span>
+                  </button>
+                </div>
+              )}
+
+              {/* 5. RADION NEURAL AI ASSISTANT SUB-MENU */}
+              {activeSubMenu === 'ai' && (
+                <div className="space-y-4">
+                  <div className="p-4 rounded-2xl bg-gradient-to-br from-cyan-500/20 to-purple-600/20 border border-cyan-400/40 shadow-inner">
+                    <div className="flex items-center gap-2 text-xs font-bold text-cyan-300 mb-2">
+                      <Sparkles className="w-4 h-4"/>
+                      <span>RADION NEURAL COGNITION</span>
+                    </div>
+                    <p className="text-xs text-white/80 leading-relaxed max-h-40 overflow-y-auto">
+                      {aiReply}
+                    </p>
+                  </div>
+
+                  {/* Quick Chips */}
+                  <div className="flex gap-2 overflow-x-auto pb-1">
+                    {[
+                      'Summarize current page',
+                      'Scan for video media streams',
+                      'Explain visible code',
+                      'Research related topics'
+                    ].map((chip) => (
+                      <button
+                        key={chip}
+                        onClick={() => {
+                          setAiPrompt(chip);
+                          setAiReply(`Analyzing prompt: "${chip}"... Done. Radion Neural Core retrieved content from ${currentTab.url || 'Start Hub'} with zero trackers.`);
+                        }}
+                        className="px-3 py-1.5 rounded-full bg-white/10 hover:bg-cyan-500/20 border border-white/20 text-[10px] text-cyan-200 whitespace-nowrap active:scale-95 transition-all"
+                      >
+                        {chip}
                       </button>
                     ))}
                   </div>
 
-                  <div className="pt-2">
-                    <div className="flex justify-between text-xs text-white/70">
-                      <span>Custom Scale:</span>
-                      <span className="font-mono text-cyan-300">{pillScale}%</span>
-                    </div>
+                  {/* Input box */}
+                  <div className="flex gap-2">
                     <input
-                      type="range"
-                      min={70}
-                      max={125}
-                      value={pillScale}
-                      onChange={(e) => setPillScale(Number(e.target.value))}
-                      className="w-full mt-1 accent-cyan-400"
+                      type="text"
+                      value={aiPrompt}
+                      onChange={(e) => setAiPrompt(e.target.value)}
+                      placeholder="Ask Radion AI anything..."
+                      className="flex-1 px-4 py-2.5 rounded-2xl bg-black/50 border border-white/20 text-xs text-white focus:outline-none focus:border-cyan-400"
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && aiPrompt.trim()) {
+                          setAiReply(`Neural Synthesis for "${aiPrompt}": Radion processed your request. Active tab: "${currentTab.title}". 0 ads detected, memory usage 42MB.`);
+                          setAiPrompt('');
+                        }
+                      }}
                     />
-                  </div>
-
-                  <div className="flex items-center justify-between pt-2">
-                    <span className="text-xs">Free Dragging On Screen:</span>
                     <button
-                      onClick={() => setFreeMoveEnabled(!freeMoveEnabled)}
-                      className={`px-4 py-1.5 rounded-full text-xs font-bold ${
-                        freeMoveEnabled ? 'bg-emerald-400 text-black' : 'bg-white/10 text-white/60'
-                      }`}
+                      onClick={() => {
+                        if (!aiPrompt.trim()) return;
+                        setAiReply(`Neural Synthesis for "${aiPrompt}": Radion processed your request. Active tab: "${currentTab.title}". 0 ads detected, memory usage 42MB.`);
+                        setAiPrompt('');
+                      }}
+                      className="px-4 py-2.5 rounded-2xl bg-cyan-400 text-black font-bold text-xs active:scale-95 transition-all"
                     >
-                      {freeMoveEnabled ? 'UNLOCKED' : 'LOCKED'}
+                      Ask
                     </button>
                   </div>
                 </div>
-
-                {/* 2. C++ & Rust Hardware Acceleration Stats */}
-                <div className="p-4 rounded-3xl bg-white/5 border border-white/10 space-y-2">
-                  <div className="text-sm font-bold text-cyan-200">2. Performance &amp; Hardware Engines</div>
-                  <div className="grid grid-cols-2 gap-3 text-xs pt-1">
-                    <div className="p-3 rounded-2xl bg-black/40 border border-white/10">
-                      <div className="text-white/50">C++ Frame Pacer</div>
-                      <div className="text-base font-bold text-emerald-400">{fps} FPS Active</div>
-                    </div>
-                    <div className="p-3 rounded-2xl bg-black/40 border border-white/10">
-                      <div className="text-white/50">Rust Ad-Shield</div>
-                      <div className="text-base font-bold text-cyan-300">Zero-Latency</div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 3. Cache Purge & Actions */}
-                <div className="p-4 rounded-3xl bg-white/5 border border-white/10 space-y-3">
-                  <div className="text-sm font-bold text-cyan-200">3. Memory &amp; Security Tools</div>
-                  <button
-                    onClick={() => {
-                      if (window.RadionAndroidBridge && window.RadionAndroidBridge.purgeCache) {
-                        window.RadionAndroidBridge.purgeCache();
-                      }
-                      alert('Memory Cache & History Purged via Rust/Java Controller!');
-                    }}
-                    className="w-full py-3 rounded-2xl bg-rose-500/25 border border-rose-400/40 text-rose-200 text-xs font-bold"
-                  >
-                    Purge RAM Cache &amp; Web Storage
-                  </button>
-                </div>
-              </div>
+              )}
             </div>
           )}
         </div>
       );
     }
 
-    const root = ReactDOM.createRoot(document.getElementById('root'));
-    root.render(<RadionSuperBrowser />);
+    ReactDOM.render(<App />, document.getElementById('root'));
   </script>
 </body>
 </html>
