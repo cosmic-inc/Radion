@@ -1,5 +1,6 @@
 pub mod cosmetic;
 pub mod matcher;
+pub mod radion_core;
 
 use cosmetic::CosmeticEngine;
 use jni::objects::{JClass, JString};

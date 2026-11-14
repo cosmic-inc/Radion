@@ -10,6 +10,7 @@ add_library(
     helium_native
     SHARED
     src/main/cpp/helium_native.cpp
+    src/main/cpp/render_accel.cpp
 )
 
 find_library(log-lib log)

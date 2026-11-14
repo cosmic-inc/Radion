@@ -40,13 +40,15 @@ import org.helium.tv.browser.tabs.TabManager
 import org.helium.tv.browser.ui.LiquidGlassUtils
 import org.helium.tv.browser.ui.TvDialogs
 import org.helium.tv.browser.utils.UserAgentMode
-import org.helium.tv.browser.utils.UserAgentUtils
+import android.view.MotionEvent
+import org.helium.tv.browser.core.BrowserMasterController
+import org.helium.tv.browser.core.RadionNativeBridge
 import java.util.UUID
 
 class MainActivity : AppCompatActivity(), TvActionListener {
 
     companion object {
-        private const val TAG = "RenderiumMainActivity"
+        private const val TAG = "RadionMainActivity"
         const val BING_URL = "https://www.bing.com"
         const val GOOGLE_URL = "https://www.google.com"
         const val YOUTUBE_URL = "https://www.youtube.com"
@@ -297,6 +299,41 @@ class MainActivity : AppCompatActivity(), TvActionListener {
         }
         etAlohaSearch.setOnFocusChangeListener { _, hasFocus ->
             LiquidGlassUtils.animatePillFocus(alohaSearchContainer, hasFocus)
+        }
+
+        attachMovablePillPhysics()
+    }
+
+    private var isFreeDragEnabled = true
+    private var pillDragX = 0f
+    private var pillDragY = 0f
+
+    private fun attachMovablePillPhysics() {
+        omniboxContainer.setOnTouchListener { view, event ->
+            if (!isFreeDragEnabled) return@setOnTouchListener false
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    pillDragX = view.x - event.rawX
+                    pillDragY = view.y - event.rawY
+                    RadionNativeBridge.nativeUpdateTouch(event.rawX, event.rawY, System.nanoTime())
+                    false
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    val newX = event.rawX + pillDragX
+                    val newY = event.rawY + pillDragY
+                    val maxX = (rootLayout.width - view.width).coerceAtLeast(0)
+                    val maxY = (rootLayout.height - view.height).coerceAtLeast(0)
+                    view.x = newX.coerceIn(0f, maxX.toFloat())
+                    view.y = newY.coerceIn(0f, maxY.toFloat())
+                    RadionNativeBridge.nativeUpdateTouch(event.rawX, event.rawY, System.nanoTime())
+                    true
+                }
+                MotionEvent.ACTION_UP -> {
+                    RadionNativeBridge.recordFrame()
+                    false
+                }
+                else -> false
+            }
         }
     }
 
@@ -841,6 +878,12 @@ class MainActivity : AppCompatActivity(), TvActionListener {
     }
 
     fun processInput(rawInput: String): String {
+        // Rust ultra-fast parser & quickbang handler
+        val rustParsed = RadionNativeBridge.parseInputSafe(rawInput, preferencesManager.searchEngine)
+        if (rustParsed.isNotBlank() && (rustParsed.startsWith("http://") || rustParsed.startsWith("https://"))) {
+            return RenderiumSecurityManager.upgradeToHttps(rustParsed)
+        }
+
         val text = rawInput.trim()
         if (text.isEmpty()) return getDefaultHomeUrl()
 
@@ -864,7 +907,7 @@ class MainActivity : AppCompatActivity(), TvActionListener {
 
         val encoded = Uri.encode(text)
         return when (preferencesManager.searchEngine.lowercase()) {
-            "google" -> "https://www.google.com/search?q=$encoded"
+            "google" -> "https://www.google.com/search?q=$encoded&igu=1"
             "duckduckgo" -> "https://duckduckgo.com/?q=$encoded"
             else -> "https://www.bing.com/search?q=$encoded"
         }
