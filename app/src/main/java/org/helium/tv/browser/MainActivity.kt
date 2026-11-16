@@ -20,7 +20,7 @@ import android.webkit.WebViewClient
 import android.widget.FrameLayout
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import org.helium.tv.browser.adblock.AdBlockEngine
+import org.helium.tv.browser.adblock.RustAdBlocker
 import org.helium.tv.browser.core.BrowserMasterController
 import org.helium.tv.browser.core.RadionNativeBridge
 import org.helium.tv.browser.input.TvActionListener
@@ -105,7 +105,7 @@ class MainActivity : AppCompatActivity(), TvActionListener {
                 val url = request?.url?.toString() ?: return null
 
                 // Native Rust AdBlock check
-                if (AdBlockEngine.shouldBlock(url)) {
+                if (RustAdBlocker.shouldBlockSync(url)) {
                     return WebResourceResponse("text/plain", "UTF-8", ByteArrayInputStream(ByteArray(0)))
                 }
                 return super.shouldInterceptRequest(view, request)
@@ -172,7 +172,7 @@ class MainActivity : AppCompatActivity(), TvActionListener {
 
     // --- TvActionListener Interface Implementation ---
     override fun onToggleMousePointer() {
-        virtualMouseOverlay.togglePointer()
+        virtualMouseOverlay.toggleMousePointer()
     }
 
     override fun onOpenExtensionManager() {

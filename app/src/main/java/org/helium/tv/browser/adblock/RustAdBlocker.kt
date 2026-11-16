@@ -41,6 +41,21 @@ object RustAdBlocker {
         }
     }
 
+    fun shouldBlockSync(url: String): Boolean {
+        if (!isNativeLoaded) {
+            val blocked = fallbackShouldBlock(url)
+            if (blocked) fallbackBlockedCount++
+            return blocked
+        }
+        return try {
+            val blocked = nativeShouldBlock(url, "", "other")
+            if (blocked) fallbackBlockedCount++
+            blocked
+        } catch (t: Throwable) {
+            fallbackShouldBlock(url)
+        }
+    }
+
     suspend fun addRule(rule: String): Boolean {
         if (!isNativeLoaded) return false
         return try {
