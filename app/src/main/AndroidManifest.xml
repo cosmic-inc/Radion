@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="org.helium.tv.browser">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Permissions required for TV Browsing & Streaming -->
+    <!-- Permissions for Browsing, Media, & Voice Search -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
-    <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
     <!-- Android TV compatibility declarations -->
     <uses-feature
@@ -19,23 +18,20 @@
         android:required="false" />
 
     <application
-        android:name=".HeliumTvApplication"
+        android:name=".RadionApplication"
         android:allowBackup="true"
         android:banner="@drawable/renderium_tv_banner"
         android:hardwareAccelerated="true"
         android:icon="@drawable/renderium_logo"
         android:label="@string/app_name"
         android:supportsRtl="true"
-        android:theme="@style/Theme.HeliumTvBrowser"
-        android:usesCleartextTraffic="true"
-        android:extractNativeLibs="true">
+        android:theme="@style/Theme.Radion">
 
         <activity
             android:name=".MainActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation|keyboard|keyboardHidden|navigation"
             android:exported="true"
             android:launchMode="singleTask"
-            android:supportsPictureInPicture="true"
             android:windowSoftInputMode="adjustPan">
 
             <!-- Android TV Leanback Launcher Filter -->

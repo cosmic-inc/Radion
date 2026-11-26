@@ -1,0 +1,26 @@
+{
+  "manifest_version": 2,
+  "name": "Radion Core WebExtension",
+  "version": "0.1.0",
+  "description": "Radion Spatial Browser Core Engine Bridge for HTML5 Video Fullscreen and Spatial Acceleration",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "radion-core@cosmic-inc.org",
+      "strict_min_version": "100.0"
+    }
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content_script.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "permissions": [
+    "<all_urls>",
+    "webRequest"
+  ]
+}
