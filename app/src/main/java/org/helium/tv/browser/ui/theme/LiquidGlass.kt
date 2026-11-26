@@ -57,13 +57,21 @@ fun LiquidGlassSurface(
     shape: Shape = RoundedCornerShape(24.dp),
     isFocused: Boolean = false,
     focusedScale: Float = 1.05f,
+    surfaceColor: Color = RadionColors.GlassSurface,
+    borderColor: Color = RadionColors.GlassBorder,
+    focusedBorderColor: Color = RadionColors.GlassBorderFocused,
+    elevation: Dp = 8.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(
         modifier = modifier.liquidGlass(
             shape = shape,
             isFocused = isFocused,
-            focusedScale = focusedScale
+            focusedScale = focusedScale,
+            surfaceColor = surfaceColor,
+            borderColor = borderColor,
+            focusedBorderColor = focusedBorderColor,
+            elevation = elevation
         ),
         content = content
     )

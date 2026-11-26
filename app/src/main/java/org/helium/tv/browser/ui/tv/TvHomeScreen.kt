@@ -43,6 +43,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.zIndex
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -269,9 +270,6 @@ fun TvHomeScreen(
     }
 }
 
-private fun Modifier.zIndex(zIndex: Float): Modifier = this.then(
-    androidx.compose.ui.zIndex(zIndex)
-)
 
 @Composable
 fun TvSpeedDialCard(

@@ -206,17 +206,16 @@ class GeckoEngineManager private constructor(private val context: Context) {
     fun toggleDesktopMode(tab: RadionTab) {
         val nextDesktop = !tab.isDesktop
         tab.isDesktop = nextDesktop
-        val newSettings = tab.session.settings.buildUpon()
-            .userAgentMode(
-                if (nextDesktop) GeckoSessionSettings.USER_AGENT_MODE_DESKTOP
-                else GeckoSessionSettings.USER_AGENT_MODE_MOBILE
-            )
-            .viewportMode(
-                if (nextDesktop) GeckoSessionSettings.VIEWPORT_MODE_DESKTOP
-                else GeckoSessionSettings.VIEWPORT_MODE_MOBILE
-            )
-            .build()
-        tab.session.settings.set(newSettings)
+        tab.session.settings.userAgentMode = if (nextDesktop) {
+            GeckoSessionSettings.USER_AGENT_MODE_DESKTOP
+        } else {
+            GeckoSessionSettings.USER_AGENT_MODE_MOBILE
+        }
+        tab.session.settings.viewportMode = if (nextDesktop) {
+            GeckoSessionSettings.VIEWPORT_MODE_DESKTOP
+        } else {
+            GeckoSessionSettings.VIEWPORT_MODE_MOBILE
+        }
         tab.session.reload()
     }
 }

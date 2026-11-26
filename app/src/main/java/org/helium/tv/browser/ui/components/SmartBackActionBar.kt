@@ -102,11 +102,6 @@ fun SmartBackActionBar(
                     label = if (zoomLevel >= 1.2f) "Zoom Out" else "Zoom In"
                 ) {
                     zoomLevel = if (zoomLevel >= 1.2f) 1.0f else 1.25f
-                    // Update zoom via GeckoSession settings
-                    val newSettings = tab.session.settings.buildUpon()
-                        .displayZoomControls(false)
-                        .build()
-                    tab.session.settings.set(newSettings)
                     onDismiss()
                 }
 
@@ -156,7 +151,7 @@ fun SmartActionButton(
     ) {
         Column(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-            horizontalAlignment = Alignment.CenterVertically,
+            horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
             Icon(
