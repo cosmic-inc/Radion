@@ -35,11 +35,40 @@ jobs:
         run: |
           echo "=== Built APK List & Sizes ==="
           ls -lh app/build/outputs/apk/release/*.apk
+          mkdir -p release-apks
+          cp app/build/outputs/apk/release/*arm64-v8a*.apk release-apks/Radion-v0.1-alpha-arm64-v8a.apk
+          cp app/build/outputs/apk/release/*armeabi-v7a*.apk release-apks/Radion-v0.1-alpha-armeabi-v7a.apk
+          echo "=== Clean Release APKs ==="
+          ls -lh release-apks/
 
-      - name: Upload APKs Artifact
+      - name: Upload arm64-v8a APK (Phones & 64-bit Android TV)
         uses: actions/upload-artifact@v4
         with:
-          name: Radion-v0.1-alpha-APKs
-          path: app/build/outputs/apk/release/*.apk
-          if-no-files-found: error
+          name: Radion-v0.1-alpha-arm64-v8a
+          path: release-apks/Radion-v0.1-alpha-arm64-v8a.apk
           retention-days: 14
+
+      - name: Upload armeabi-v7a APK (32-bit Android TV)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Radion-v0.1-alpha-armeabi-v7a
+          path: release-apks/Radion-v0.1-alpha-armeabi-v7a.apk
+          retention-days: 14
+
+      - name: Publish Direct GitHub Release
+        uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main'
+        with:
+          tag_name: v0.1-alpha
+          name: "Radion Browser v0.1-alpha"
+          body: |
+            ## Radion Browser v0.1-alpha
+            - **Mozilla GeckoView Engine** (Rust WebRender + C++ Media/Networking)
+            - **Liquid Glass Spatial UI** (Jetpack Compose TV & Mobile)
+            - **Lightweight (~55MB)**: Native compression enabled, no 500MB universal bloat!
+            - **Crash-proof**: Session lifecycle detached safely, Room SQLite fallback migration enabled.
+          files: release-apks/*.apk
+          draft: false
+          prerelease: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

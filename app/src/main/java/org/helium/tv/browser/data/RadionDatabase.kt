@@ -37,51 +37,54 @@ abstract class RadionDatabase : RoomDatabase() {
                     RadionDatabase::class.java,
                     "radion_browser.db"
                 )
+                    .fallbackToDestructiveMigration()
                     .addCallback(object : Callback() {
                         override fun onCreate(db: SupportSQLiteDatabase) {
                             super.onCreate(db)
                             // Seed default Speed Dial cards
                             CoroutineScope(Dispatchers.IO).launch {
-                                getInstance(context).speedDialDao().insertAll(
-                                    listOf(
-                                        SpeedDialEntity(
-                                            title = "YouTube",
-                                            url = "https://www.youtube.com",
-                                            iconType = "youtube",
-                                            orderIndex = 0
-                                        ),
-                                        SpeedDialEntity(
-                                            title = "Google",
-                                            url = "https://www.google.com",
-                                            iconType = "google",
-                                            orderIndex = 1
-                                        ),
-                                        SpeedDialEntity(
-                                            title = "Netflix",
-                                            url = "https://www.netflix.com",
-                                            iconType = "netflix",
-                                            orderIndex = 2
-                                        ),
-                                        SpeedDialEntity(
-                                            title = "GitHub",
-                                            url = "https://github.com",
-                                            iconType = "github",
-                                            orderIndex = 3
-                                        ),
-                                        SpeedDialEntity(
-                                            title = "Reddit",
-                                            url = "https://www.reddit.com",
-                                            iconType = "reddit",
-                                            orderIndex = 4
-                                        ),
-                                        SpeedDialEntity(
-                                            title = "Wikipedia",
-                                            url = "https://www.wikipedia.org",
-                                            iconType = "wikipedia",
-                                            orderIndex = 5
+                                try {
+                                    getInstance(context).speedDialDao().insertAll(
+                                        listOf(
+                                            SpeedDialEntity(
+                                                title = "YouTube",
+                                                url = "https://www.youtube.com",
+                                                iconType = "youtube",
+                                                orderIndex = 0
+                                            ),
+                                            SpeedDialEntity(
+                                                title = "Google",
+                                                url = "https://www.google.com",
+                                                iconType = "google",
+                                                orderIndex = 1
+                                            ),
+                                            SpeedDialEntity(
+                                                title = "Netflix",
+                                                url = "https://www.netflix.com",
+                                                iconType = "netflix",
+                                                orderIndex = 2
+                                            ),
+                                            SpeedDialEntity(
+                                                title = "GitHub",
+                                                url = "https://github.com",
+                                                iconType = "github",
+                                                orderIndex = 3
+                                            ),
+                                            SpeedDialEntity(
+                                                title = "Reddit",
+                                                url = "https://www.reddit.com",
+                                                iconType = "reddit",
+                                                orderIndex = 4
+                                            ),
+                                            SpeedDialEntity(
+                                                title = "Wikipedia",
+                                                url = "https://www.wikipedia.org",
+                                                iconType = "wikipedia",
+                                                orderIndex = 5
+                                            )
                                         )
                                     )
-                                )
+                                } catch (ignored: Throwable) {}
                             }
                         }
                     })

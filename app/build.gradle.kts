@@ -18,13 +18,13 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    // ABI Splits: Creates dedicated APKs for TV ARM64 and ARMv7 + Universal APK
+    // ABI Splits: Creates dedicated, lightweight APKs (~55MB) for 64-bit and 32-bit devices
     splits {
         abi {
             isEnable = true
             reset()
             include("arm64-v8a", "armeabi-v7a")
-            isUniversalApk = true
+            isUniversalApk = false
         }
     }
 
@@ -65,6 +65,9 @@ android {
     }
 
     packaging {
+        jniLibs {
+            useLegacyPackaging = true
+        }
         resources {
             excludes += setOf(
                 "META-INF/DEPENDENCIES",

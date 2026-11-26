@@ -30,28 +30,39 @@ class GeckoEngineManager private constructor(private val context: Context) {
         }
     }
 
-    val runtime: GeckoRuntime by lazy {
-        val settings = GeckoRuntimeSettings.Builder()
-            .aboutConfigEnabled(false)
-            .javaScriptEnabled(true)
-            .build()
-        GeckoRuntime.create(context, settings).also { rt ->
-            // Register built-in Radion Core WebExtension
-            try {
-                rt.webExtensionController
-                    .ensureBuiltIn(
-                        "resource://android/assets/extensions/radion_core/",
-                        "radion-core@cosmic-inc.org"
-                    )
-                    .accept(
-                        { ext -> Log.i(TAG, "Radion WebExtension installed: ${ext?.id}") },
-                        { err -> Log.w(TAG, "Radion WebExtension error", err) }
-                    )
-            } catch (t: Throwable) {
-                Log.w(TAG, "Non-fatal error loading WebExtension", t)
+    private var _runtime: GeckoRuntime? = null
+
+    val runtime: GeckoRuntime
+        get() {
+            return _runtime ?: synchronized(this) {
+                _runtime ?: try {
+                    val settings = GeckoRuntimeSettings.Builder()
+                        .aboutConfigEnabled(false)
+                        .javaScriptEnabled(true)
+                        .build()
+                    GeckoRuntime.create(context, settings).also { rt ->
+                        _runtime = rt
+                        // Safely register built-in WebExtension asynchronously
+                        try {
+                            rt.webExtensionController
+                                .ensureBuiltIn(
+                                    "resource://android/assets/extensions/radion_core/",
+                                    "radion-core@cosmic-inc.org"
+                                )
+                                .accept(
+                                    { ext -> Log.i(TAG, "Radion WebExtension installed: ${ext?.id}") },
+                                    { err -> Log.w(TAG, "Radion WebExtension non-fatal: $err") }
+                                )
+                        } catch (t: Throwable) {
+                            Log.w(TAG, "Non-fatal error loading WebExtension", t)
+                        }
+                    }
+                } catch (e: Throwable) {
+                    Log.w(TAG, "GeckoRuntime.create failed, falling back to GeckoRuntime.getDefault", e)
+                    GeckoRuntime.getDefault(context).also { _runtime = it }
+                }
             }
         }
-    }
 
     val tabs = mutableStateListOf<RadionTab>()
     val activeTab = mutableStateOf<RadionTab?>(null)
