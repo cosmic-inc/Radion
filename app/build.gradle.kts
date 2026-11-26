@@ -79,7 +79,7 @@ android {
 
 dependencies {
     // Mozilla GeckoView (Full Native Engine with Rust WebRender & C++ Networking/Media)
-    implementation("org.mozilla.geckoview:geckoview-omni:160.0.20261116130455")
+    implementation("org.mozilla.geckoview:geckoview-omni:125.0.20240408174943")
 
     // Jetpack Compose
     val composeBom = platform("androidx.compose:compose-bom:2024.02.00")
@@ -94,8 +94,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.7.0")
 
     // Android TV Compose & Material
-    implementation("androidx.tv:tv-foundation:1.0.0")
-    implementation("androidx.tv:tv-material:1.0.0")
+    implementation("androidx.tv:tv-foundation:1.0.0-alpha10")
+    implementation("androidx.tv:tv-material:1.0.0-alpha10")
 
     // Coil Image Loader
     implementation("io.coil-kt:coil-compose:2.6.0")
