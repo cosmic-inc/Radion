@@ -17,7 +17,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -143,11 +142,7 @@ fun LiquidGlassPill(
     )
 
     val pillModifier = if (onClick != null) {
-        baseModifier.clickable(
-            interactionSource = remember { MutableInteractionSource() },
-            indication = ripple(color = RadionColors.AccentCyan),
-            onClick = onClick
-        )
+        baseModifier.clickable(onClick = onClick)
     } else {
         baseModifier
     }
@@ -179,11 +174,7 @@ fun LiquidGlassCard(
                 borderBrush = if (isFocused) RadionColors.GlassBorderFocusedBrush else RadionColors.GlassBorderBrush,
                 elevation = 8.dp
             )
-            .clickable(
-                interactionSource = remember { MutableInteractionSource() },
-                indication = ripple(color = RadionColors.AccentCyan),
-                onClick = onClick
-            ),
+            .clickable(onClick = onClick),
         content = content
     )
 }
