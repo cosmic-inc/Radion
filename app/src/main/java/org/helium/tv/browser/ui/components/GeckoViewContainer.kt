@@ -26,10 +26,7 @@ fun GeckoViewContainer(
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
                 try {
-                    if (session != tab.session) {
-                        releaseSession()
-                        setSession(tab.session)
-                    }
+                    setSession(tab.session)
                 } catch (t: Throwable) {
                     Log.e(TAG, "Error attaching session in factory", t)
                 }
@@ -38,13 +35,19 @@ fun GeckoViewContainer(
         },
         update = { geckoView ->
             try {
-                // Only change if session changed; avoids repeated setSession calls during progress recompositions
                 if (geckoView.session != tab.session) {
                     geckoView.releaseSession()
                     geckoView.setSession(tab.session)
                 }
             } catch (t: Throwable) {
                 Log.e(TAG, "Error updating session", t)
+            }
+        },
+        onRelease = { geckoView ->
+            try {
+                geckoView.releaseSession()
+            } catch (t: Throwable) {
+                Log.w(TAG, "Error releasing session", t)
             }
         }
     )

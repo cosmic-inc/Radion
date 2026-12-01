@@ -1,18 +1,24 @@
 package org.helium.tv.browser.engine
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import org.helium.tv.browser.core.RadionRustCore
 import org.helium.tv.browser.data.HistoryEntity
 import org.helium.tv.browser.data.RadionDatabase
+import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
+import org.mozilla.geckoview.WebRequestError
 import java.util.UUID
 
 class GeckoEngineManager private constructor(private val context: Context) {
@@ -30,6 +36,7 @@ class GeckoEngineManager private constructor(private val context: Context) {
         }
     }
 
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var _runtime: GeckoRuntime? = null
 
     val runtime: GeckoRuntime
@@ -42,6 +49,8 @@ class GeckoEngineManager private constructor(private val context: Context) {
                         .build()
                     GeckoRuntime.create(context, settings).also { rt ->
                         _runtime = rt
+                        // Initialize Rust core early
+                        RadionRustCore.engineInfo()
                         // Safely register built-in WebExtension asynchronously
                         try {
                             rt.webExtensionController
@@ -71,7 +80,6 @@ class GeckoEngineManager private constructor(private val context: Context) {
     var onFullScreenChange: ((Boolean) -> Unit)? = null
 
     fun warmUp() {
-        // Pre-warm the Gecko runtime
         val rt = runtime
         Log.i(TAG, "GeckoRuntime initialized successfully: $rt")
     }
@@ -106,21 +114,47 @@ class GeckoEngineManager private constructor(private val context: Context) {
             initialDesktop = isDesktop
         )
 
-        // Attach delegates
+        attachDelegates(session, tab, isIncognito)
+
+        // Open session with runtime
+        if (!session.isOpen) {
+            session.open(runtime)
+        }
+
+        if (url.isNotBlank()) {
+            session.loadUri(url)
+        }
+
+        tabs.add(tab)
+        activeTab.value = tab
+        return tab
+    }
+
+    private fun attachDelegates(
+        session: GeckoSession,
+        tab: RadionTab,
+        isIncognito: Boolean
+    ) {
         session.progressDelegate = object : GeckoSession.ProgressDelegate {
             override fun onPageStart(s: GeckoSession, newUrl: String) {
-                tab.isLoading = true
-                tab.progress = 10
+                mainHandler.post {
+                    tab.isLoading = true
+                    tab.progress = 10
+                }
             }
 
             override fun onPageStop(s: GeckoSession, success: Boolean) {
-                tab.isLoading = false
-                tab.progress = 100
+                mainHandler.post {
+                    tab.isLoading = false
+                    tab.progress = 100
+                }
             }
 
             override fun onProgressChange(s: GeckoSession, progress: Int) {
-                tab.progress = progress
-                tab.isLoading = progress in 1..99
+                mainHandler.post {
+                    tab.progress = progress
+                    tab.isLoading = progress in 1..99
+                }
             }
 
             override fun onSecurityChange(
@@ -136,54 +170,104 @@ class GeckoEngineManager private constructor(private val context: Context) {
                 perms: MutableList<GeckoSession.PermissionDelegate.ContentPermission>
             ) {
                 if (!newUrl.isNullOrBlank()) {
-                    tab.url = newUrl
-                    if (!isIncognito) {
-                        // Record in Room History
+                    mainHandler.post {
+                        tab.url = newUrl
+                    }
+                    if (!isIncognito && !newUrl.startsWith("resource://")) {
                         CoroutineScope(Dispatchers.IO).launch {
-                            RadionDatabase.getInstance(context).historyDao().insert(
-                                HistoryEntity(
-                                    title = tab.title.ifBlank { newUrl },
-                                    url = newUrl
+                            runCatching {
+                                RadionDatabase.getInstance(context).historyDao().insert(
+                                    HistoryEntity(
+                                        title = tab.title.ifBlank { newUrl },
+                                        url = newUrl
+                                    )
                                 )
-                            )
+                            }
                         }
                     }
                 }
             }
 
             override fun onCanGoBack(s: GeckoSession, canGoBack: Boolean) {
-                tab.canGoBack = canGoBack
+                mainHandler.post { tab.canGoBack = canGoBack }
             }
 
             override fun onCanGoForward(s: GeckoSession, canGoForward: Boolean) {
-                tab.canGoForward = canGoForward
+                mainHandler.post { tab.canGoForward = canGoForward }
+            }
+
+            override fun onLoadRequest(
+                s: GeckoSession,
+                request: GeckoSession.NavigationDelegate.LoadRequest
+            ): GeckoResult<AllowOrDeny> {
+                if (request.isRedirect || request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_CURRENT) {
+                    if (RadionRustCore.shouldBlockUrl(request.uri)) {
+                        Log.d(TAG, "Rust Core blocked tracker/ad: ${request.uri}")
+                        return GeckoResult.fromValue(AllowOrDeny.DENY)
+                    }
+                }
+                return GeckoResult.fromValue(AllowOrDeny.ALLOW)
+            }
+
+            override fun onNewSession(
+                s: GeckoSession,
+                uri: String
+            ): GeckoResult<GeckoSession> {
+                val newSession = GeckoSession(s.settings)
+                val newTab = RadionTab(
+                    id = UUID.randomUUID().toString(),
+                    session = newSession,
+                    initialTitle = uri,
+                    initialUrl = uri,
+                    isIncognito = isIncognito,
+                    initialDesktop = tab.isDesktop
+                )
+                attachDelegates(newSession, newTab, isIncognito)
+                mainHandler.post {
+                    tabs.add(newTab)
+                    activeTab.value = newTab
+                }
+                return GeckoResult.fromValue(newSession)
+            }
+
+            override fun onLoadError(
+                s: GeckoSession,
+                uri: String?,
+                error: WebRequestError
+            ): GeckoResult<String> {
+                Log.w(TAG, "Load error (${error.code}) for $uri")
+                return GeckoResult.fromValue("resource://android/assets/pages/radion_error.html")
             }
         }
 
         session.contentDelegate = object : GeckoSession.ContentDelegate {
             override fun onTitleChange(s: GeckoSession, title: String?) {
                 if (!title.isNullOrBlank()) {
-                    tab.title = title
+                    mainHandler.post { tab.title = title }
                 }
             }
 
             override fun onFullScreen(s: GeckoSession, fullScreen: Boolean) {
-                onFullScreenChange?.invoke(fullScreen)
+                mainHandler.post { onFullScreenChange?.invoke(fullScreen) }
             }
         }
 
-        // Open session with runtime
-        if (!session.isOpen) {
-            session.open(runtime)
+        session.permissionDelegate = object : GeckoSession.PermissionDelegate {
+            override fun onContentPermissionRequest(
+                s: GeckoSession,
+                perm: GeckoSession.PermissionDelegate.ContentPermission
+            ): GeckoResult<Int> {
+                val value = when (perm.permission) {
+                    GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_INAUDIBLE,
+                    GeckoSession.PermissionDelegate.PERMISSION_AUTOPLAY_AUDIBLE,
+                    GeckoSession.PermissionDelegate.PERMISSION_MEDIA_KEY_SYSTEM_ACCESS,
+                    GeckoSession.PermissionDelegate.PERMISSION_PERSISTENT_STORAGE ->
+                        GeckoSession.PermissionDelegate.ContentPermission.VALUE_ALLOW
+                    else -> GeckoSession.PermissionDelegate.ContentPermission.VALUE_DENY
+                }
+                return GeckoResult.fromValue(value)
+            }
         }
-
-        if (url.isNotBlank()) {
-            session.loadUri(url)
-        }
-
-        tabs.add(tab)
-        activeTab.value = tab
-        return tab
     }
 
     fun selectTab(tabId: String) {

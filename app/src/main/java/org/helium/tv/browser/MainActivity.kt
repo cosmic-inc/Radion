@@ -241,6 +241,7 @@ fun RadionAppRoot(
             TvHomeScreen(
                 onNavigateUrl = { targetUrl ->
                     if (activeTab != null) {
+                        if (!activeTab.session.isOpen) activeTab.session.open(engine.runtime)
                         activeTab.url = targetUrl
                         activeTab.session.loadUri(targetUrl)
                     } else {
@@ -276,6 +277,7 @@ fun RadionAppRoot(
             MobileHomeScreen(
                 onNavigateUrl = { targetUrl ->
                     if (activeTab != null) {
+                        if (!activeTab.session.isOpen) activeTab.session.open(engine.runtime)
                         activeTab.url = targetUrl
                         activeTab.session.loadUri(targetUrl)
                     } else {

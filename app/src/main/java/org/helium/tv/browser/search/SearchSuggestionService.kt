@@ -3,6 +3,7 @@ package org.helium.tv.browser.search
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.helium.tv.browser.core.RadionRustCore
 import org.json.JSONArray
 import java.net.HttpURLConnection
 import java.net.URL
@@ -46,8 +47,14 @@ object SearchSuggestionService {
      * popular domain aliases, HTTPS Everywhere upgrades, and Google Search routing.
      */
     fun resolveUrl(input: String): String {
+        // Use native Rust Core URL router when loaded
+        RadionRustCore.resolveUrl(input)?.let { return it }
+
         val trimmed = input.trim()
         if (trimmed.isEmpty()) return "https://www.google.com"
+        if (trimmed.equals("about:radion", ignoreCase = true)) {
+            return "resource://android/assets/pages/radion_about.html"
+        }
 
         // 1. Quickbang search shortcuts (from Radion Core)
         if (trimmed.startsWith("!")) {
