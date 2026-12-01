@@ -12,8 +12,8 @@ android {
         applicationId = "org.helium.tv.browser"
         minSdk = 23
         targetSdk = 34
-        versionCode = 1
-        versionName = "0.1-alpha"
+        versionCode = 2
+        versionName = "0.1.1-alpha"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
