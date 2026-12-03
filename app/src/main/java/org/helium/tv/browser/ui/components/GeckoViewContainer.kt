@@ -1,6 +1,8 @@
 package org.helium.tv.browser.ui.components
 
+import android.annotation.SuppressLint
 import android.util.Log
+import android.view.MotionEvent
 import android.view.ViewGroup
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -11,6 +13,7 @@ import org.mozilla.geckoview.GeckoView
 
 private const val TAG = "GeckoViewContainer"
 
+@SuppressLint("ClickableViewAccessibility")
 @Composable
 fun GeckoViewContainer(
     tab: RadionTab,
@@ -25,6 +28,19 @@ fun GeckoViewContainer(
                     ViewGroup.LayoutParams.MATCH_PARENT,
                     ViewGroup.LayoutParams.MATCH_PARENT
                 )
+                // Ensure GeckoView receives 100% of horizontal & vertical touch gestures
+                // (fixes horizontal swipe on Google Search tabs, carousels, etc.)
+                setOnTouchListener { view, event ->
+                    when (event.actionMasked) {
+                        MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                            view.parent?.requestDisallowInterceptTouchEvent(true)
+                        }
+                        MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                            view.parent?.requestDisallowInterceptTouchEvent(false)
+                        }
+                    }
+                    false
+                }
                 try {
                     setSession(tab.session)
                 } catch (t: Throwable) {

@@ -36,7 +36,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import org.helium.tv.browser.data.SettingsManager
 import org.helium.tv.browser.engine.GeckoEngineManager
 import org.helium.tv.browser.engine.RadionTab
 import org.helium.tv.browser.ui.components.GeckoViewContainer
@@ -63,6 +66,11 @@ fun TvBrowsingScreen(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val settings = remember { SettingsManager.getInstance(context) }
+    val screenWidth = LocalConfiguration.current.screenWidthDp
+    val horizontalFramePad = ((screenWidth * settings.tvFrameMarginPercent) / 100f).dp
+
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -71,7 +79,10 @@ fun TvBrowsingScreen(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
+                .padding(
+                    horizontal = if (settings.tvFrameMarginPercent == 0) 0.dp else horizontalFramePad,
+                    vertical = if (settings.tvFrameMarginPercent == 0) 0.dp else 12.dp
+                ),
             verticalAlignment = Alignment.CenterVertically
         ) {
             // LEFT MARGIN: Floating Vertical Liquid Glass Pill (ONLY: Home, Tabs, Bookmarks)

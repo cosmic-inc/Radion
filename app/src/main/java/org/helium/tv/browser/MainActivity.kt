@@ -15,6 +15,7 @@ import android.view.WindowInsets
 import android.view.WindowInsetsController
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.fillMaxSize
@@ -28,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import org.helium.tv.browser.engine.GeckoEngineManager
 import org.helium.tv.browser.search.SearchSuggestionService
+import org.helium.tv.browser.ui.components.ContextMenuSheet
 import org.helium.tv.browser.ui.components.VirtualMouseController
 import org.helium.tv.browser.ui.dialogs.AppUiMode
 import org.helium.tv.browser.ui.dialogs.BookmarksDialog
@@ -216,8 +218,34 @@ fun RadionAppRoot(
     var showHistoryDialog by remember { mutableStateOf(false) }
     var showDownloadsDialog by remember { mutableStateOf(false) }
     var showSettingsDialog by remember { mutableStateOf(false) }
+    var lastBackPressTime by remember { mutableStateOf(0L) }
 
     val activeTab = engine.activeTab.value
+    val contextMenu = engine.contextMenuData.value
+
+    // Rock-solid Back Button Handling
+    BackHandler {
+        when {
+            contextMenu != null -> engine.dismissContextMenu()
+            showSettingsDialog -> showSettingsDialog = false
+            showTabsDialog -> showTabsDialog = false
+            showBookmarksDialog -> showBookmarksDialog = false
+            showHistoryDialog -> showHistoryDialog = false
+            showDownloadsDialog -> showDownloadsDialog = false
+            showSmartBackBar -> onDismissSmartBackBar()
+            activeTab != null && activeTab.canGoBack -> activeTab.session.goBack()
+            activeTab != null && activeTab.url.isNotBlank() -> activeTab.url = ""
+            else -> {
+                val now = System.currentTimeMillis()
+                if (now - lastBackPressTime < 2000L) {
+                    (context as? Activity)?.finish()
+                } else {
+                    lastBackPressTime = now
+                    Toast.makeText(context, "Press back again to exit", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
 
     if (isTvActive) {
         // ANDROID TV UI
@@ -347,6 +375,14 @@ fun RadionAppRoot(
             onSelectUiMode = { mode -> userUiMode = mode },
             engine = engine,
             onDismiss = { showSettingsDialog = false }
+        )
+    }
+
+    if (contextMenu != null) {
+        ContextMenuSheet(
+            data = contextMenu,
+            engine = engine,
+            onDismiss = { engine.dismissContextMenu() }
         )
     }
 }

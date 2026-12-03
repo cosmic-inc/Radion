@@ -1,30 +1,22 @@
-# Proguard Rules for Helium TV Browser
+# Proguard Rules for Radion Browser (GeckoView + Rust JNI + Compose)
 
-# Disable obfuscation for 100% stability across all Android devices
+# Keep obfuscation disabled for 100% stability across Android TV & Mobile devices
 -dontobfuscate
 
-# Keep Chromium WebView & WebKit classes
--keep class android.webkit.** { *; }
--keep interface android.webkit.** { *; }
--keep class androidx.webkit.** { *; }
--keep interface androidx.webkit.** { *; }
+# Keep Mozilla GeckoView classes & native callbacks intact
+-keep class org.mozilla.** { *; }
+-keep interface org.mozilla.** { *; }
+-dontwarn org.mozilla.**
 
-# Keep Helium Browser package & data models
+# Keep Radion Browser package, data models, & Room entities
 -keep class org.helium.tv.browser.** { *; }
 -keepclassmembers class org.helium.tv.browser.** { *; }
 
-# Keep Native JNI methods for Rust AdBlocker and C++ Native Core
+# Keep Native JNI methods for Rust Core
 -keepclasseswithmembernames class * {
     native <methods>;
 }
-
--keep class org.helium.tv.browser.adblock.RustAdBlocker {
-    *;
-}
-
--keep class org.helium.tv.browser.engine.TvNativeCore {
-    *;
-}
+-keep class org.helium.tv.browser.core.RadionRustCore { *; }
 
 # Keep Kotlin Coroutines and reflection
 -keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod

@@ -63,6 +63,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import org.helium.tv.browser.data.RadionDatabase
+import org.helium.tv.browser.data.SettingsManager
 import org.helium.tv.browser.data.SpeedDialEntity
 import org.helium.tv.browser.search.SearchSuggestionService
 import org.helium.tv.browser.ui.components.SearchSuggestionsDropdown
@@ -82,6 +83,7 @@ fun MobileHomeScreen(
 ) {
     val context = LocalContext.current
     val db = remember { RadionDatabase.getInstance(context) }
+    val settings = remember { SettingsManager.getInstance(context) }
     val speedDials by db.speedDialDao().getAllSpeedDials().collectAsState(initial = emptyList())
     val scope = rememberCoroutineScope()
 
@@ -125,7 +127,7 @@ fun MobileHomeScreen(
                         elevation = 2.dp
                     ) {
                         Text(
-                            text = "v0.1.2",
+                            text = "1.5 Origin",
                             color = RadionColors.AccentCyan,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
@@ -223,7 +225,7 @@ fun MobileHomeScreen(
                         keyboardActions = KeyboardActions(
                             onGo = {
                                 if (searchQuery.isNotBlank()) {
-                                    onNavigateUrl(SearchSuggestionService.resolveUrl(searchQuery))
+                                    onNavigateUrl(SearchSuggestionService.resolveUrl(searchQuery, settings))
                                 }
                             }
                         ),
@@ -315,7 +317,7 @@ fun MobileHomeScreen(
                 SearchSuggestionsDropdown(
                     suggestions = suggestions,
                     onSelectSuggestion = { chosen ->
-                        onNavigateUrl(SearchSuggestionService.resolveUrl(chosen))
+                        onNavigateUrl(SearchSuggestionService.resolveUrl(chosen, settings))
                     }
                 )
             }

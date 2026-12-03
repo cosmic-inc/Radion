@@ -45,12 +45,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import org.helium.tv.browser.data.SettingsManager
 import org.helium.tv.browser.engine.GeckoEngineManager
 import org.helium.tv.browser.engine.RadionTab
 import org.helium.tv.browser.search.SearchSuggestionService
@@ -70,6 +72,8 @@ fun MobileBrowsingScreen(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    val settings = remember { SettingsManager.getInstance(context) }
     var showOmniboxOverlay by remember { mutableStateOf(false) }
     var omniboxText by remember(tab.url) { mutableStateOf(tab.url) }
     var suggestions by remember { mutableStateOf<List<String>>(emptyList()) }
@@ -300,7 +304,7 @@ fun MobileBrowsingScreen(
                                 keyboardActions = KeyboardActions(
                                     onGo = {
                                         if (omniboxText.isNotBlank()) {
-                                            val resolved = SearchSuggestionService.resolveUrl(omniboxText)
+                                            val resolved = SearchSuggestionService.resolveUrl(omniboxText, settings)
                                             tab.url = resolved
                                             tab.session.loadUri(resolved)
                                             showOmniboxOverlay = false
@@ -330,7 +334,7 @@ fun MobileBrowsingScreen(
                         SearchSuggestionsDropdown(
                             suggestions = suggestions,
                             onSelectSuggestion = { chosen ->
-                                val resolved = SearchSuggestionService.resolveUrl(chosen)
+                                val resolved = SearchSuggestionService.resolveUrl(chosen, settings)
                                 tab.url = resolved
                                 tab.session.loadUri(resolved)
                                 showOmniboxOverlay = false

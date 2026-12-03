@@ -12,14 +12,25 @@ import kotlinx.coroutines.launch
 import org.helium.tv.browser.core.RadionRustCore
 import org.helium.tv.browser.data.HistoryEntity
 import org.helium.tv.browser.data.RadionDatabase
+import org.helium.tv.browser.data.SettingsManager
 import org.mozilla.geckoview.AllowOrDeny
+import org.mozilla.geckoview.ContentBlocking
 import org.mozilla.geckoview.GeckoResult
 import org.mozilla.geckoview.GeckoRuntime
 import org.mozilla.geckoview.GeckoRuntimeSettings
 import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
+import org.mozilla.geckoview.StorageController
 import org.mozilla.geckoview.WebRequestError
 import java.util.UUID
+
+data class ContextMenuData(
+    val linkUri: String?,
+    val srcUri: String?,
+    val title: String?,
+    val altText: String?,
+    val elementType: Int
+)
 
 class GeckoEngineManager private constructor(private val context: Context) {
 
@@ -37,21 +48,47 @@ class GeckoEngineManager private constructor(private val context: Context) {
     }
 
     private val mainHandler = Handler(Looper.getMainLooper())
+    private val settingsManager = SettingsManager.getInstance(context)
     private var _runtime: GeckoRuntime? = null
 
     val runtime: GeckoRuntime
         get() {
             return _runtime ?: synchronized(this) {
                 _runtime ?: try {
+                    val cookieBehavior = if (settingsManager.blockThirdPartyCookies) {
+                        ContentBlocking.CookieBehavior.ACCEPT_NON_TRACKERS
+                    } else {
+                        ContentBlocking.CookieBehavior.ACCEPT_ALL
+                    }
+
+                    val cbSettings = ContentBlocking.Settings.Builder()
+                        .cookieBehavior(cookieBehavior)
+                        .antiTracking(
+                            if (settingsManager.adBlockEnabled) {
+                                ContentBlocking.AntiTracking.DEFAULT
+                            } else {
+                                ContentBlocking.AntiTracking.NONE
+                            }
+                        )
+                        .build()
+
                     val settings = GeckoRuntimeSettings.Builder()
                         .aboutConfigEnabled(false)
-                        .javaScriptEnabled(true)
+                        .javaScriptEnabled(settingsManager.javascriptEnabled)
+                        .contentBlocking(cbSettings)
+                        .fontSizeFactor(settingsManager.textZoomPercent / 100f)
+                        .preferredColorScheme(
+                            if (settingsManager.forceDarkWebsites) {
+                                GeckoRuntimeSettings.COLOR_SCHEME_DARK
+                            } else {
+                                GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM
+                            }
+                        )
                         .build()
+
                     GeckoRuntime.create(context, settings).also { rt ->
                         _runtime = rt
-                        // Initialize Rust core early
                         RadionRustCore.engineInfo()
-                        // Safely register built-in WebExtension asynchronously
                         try {
                             rt.webExtensionController
                                 .ensureBuiltIn(
@@ -75,6 +112,7 @@ class GeckoEngineManager private constructor(private val context: Context) {
 
     val tabs = mutableStateListOf<RadionTab>()
     val activeTab = mutableStateOf<RadionTab?>(null)
+    val contextMenuData = mutableStateOf<ContextMenuData?>(null)
 
     // Fullscreen video listener for HTML5 video playback
     var onFullScreenChange: ((Boolean) -> Unit)? = null
@@ -84,16 +122,86 @@ class GeckoEngineManager private constructor(private val context: Context) {
         Log.i(TAG, "GeckoRuntime initialized successfully: $rt")
     }
 
+    fun applyRuntimeSettings() {
+        try {
+            val rt = runtime
+            rt.settings.javaScriptEnabled = settingsManager.javascriptEnabled
+            rt.settings.fontSizeFactor = settingsManager.textZoomPercent / 100f
+            rt.settings.preferredColorScheme = if (settingsManager.forceDarkWebsites) {
+                GeckoRuntimeSettings.COLOR_SCHEME_DARK
+            } else {
+                GeckoRuntimeSettings.COLOR_SCHEME_SYSTEM
+            }
+            rt.settings.contentBlocking.setCookieBehavior(
+                if (settingsManager.blockThirdPartyCookies) {
+                    ContentBlocking.CookieBehavior.ACCEPT_NON_TRACKERS
+                } else {
+                    ContentBlocking.CookieBehavior.ACCEPT_ALL
+                }
+            )
+
+            // Update existing tabs' session settings
+            tabs.forEach { tab ->
+                val effectiveDesktop = tab.isDesktop || settingsManager.globalDesktopMode
+                tab.session.settings.allowJavascript = settingsManager.javascriptEnabled
+                tab.session.settings.useTrackingProtection = settingsManager.adBlockEnabled
+                tab.session.settings.userAgentOverride = settingsManager.effectiveUserAgent(effectiveDesktop)
+                tab.session.settings.viewportMode = if (effectiveDesktop) {
+                    GeckoSessionSettings.VIEWPORT_MODE_DESKTOP
+                } else {
+                    GeckoSessionSettings.VIEWPORT_MODE_MOBILE
+                }
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "Non-fatal error applying runtime settings", t)
+        }
+    }
+
+    fun clearBrowsingData(
+        clearCache: Boolean,
+        clearCookies: Boolean,
+        clearHistory: Boolean
+    ) {
+        try {
+            var flags = 0L
+            if (clearCache) {
+                flags = flags or StorageController.ClearFlags.ALL_CACHES
+            }
+            if (clearCookies) {
+                flags = flags or StorageController.ClearFlags.COOKIES or StorageController.ClearFlags.SITE_DATA
+            }
+            if (flags != 0L) {
+                runtime.storageController.clearData(flags)
+            }
+        } catch (t: Throwable) {
+            Log.w(TAG, "Error clearing GeckoView storage", t)
+        }
+
+        if (clearHistory) {
+            CoroutineScope(Dispatchers.IO).launch {
+                runCatching {
+                    RadionDatabase.getInstance(context).historyDao().clearAll()
+                }
+            }
+        }
+    }
+
+    fun dismissContextMenu() {
+        contextMenuData.value = null
+    }
+
     fun createTab(
         url: String = "",
         isIncognito: Boolean = false,
-        isDesktop: Boolean = false
+        isDesktop: Boolean = settingsManager.globalDesktopMode,
+        selectTab: Boolean = true
     ): RadionTab {
         val tabId = UUID.randomUUID().toString()
         val sessionSettings = GeckoSessionSettings.Builder()
             .usePrivateMode(isIncognito)
-            .useTrackingProtection(true)
-            .allowJavascript(true)
+            .useTrackingProtection(settingsManager.adBlockEnabled)
+            .allowJavascript(settingsManager.javascriptEnabled)
+            .userAgentOverride(settingsManager.effectiveUserAgent(isDesktop))
             .userAgentMode(
                 if (isDesktop) GeckoSessionSettings.USER_AGENT_MODE_DESKTOP
                 else GeckoSessionSettings.USER_AGENT_MODE_MOBILE
@@ -116,7 +224,6 @@ class GeckoEngineManager private constructor(private val context: Context) {
 
         attachDelegates(session, tab, isIncognito)
 
-        // Open session with runtime
         if (!session.isOpen) {
             session.open(runtime)
         }
@@ -126,7 +233,9 @@ class GeckoEngineManager private constructor(private val context: Context) {
         }
 
         tabs.add(tab)
-        activeTab.value = tab
+        if (selectTab || activeTab.value == null) {
+            activeTab.value = tab
+        }
         return tab
     }
 
@@ -200,7 +309,9 @@ class GeckoEngineManager private constructor(private val context: Context) {
                 s: GeckoSession,
                 request: GeckoSession.NavigationDelegate.LoadRequest
             ): GeckoResult<AllowOrDeny> {
-                if (request.isRedirect || request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_CURRENT) {
+                if (settingsManager.adBlockEnabled &&
+                    (request.isRedirect || request.target == GeckoSession.NavigationDelegate.TARGET_WINDOW_CURRENT)
+                ) {
                     if (RadionRustCore.shouldBlockUrl(request.uri)) {
                         Log.d(TAG, "Rust Core blocked tracker/ad: ${request.uri}")
                         return GeckoResult.fromValue(AllowOrDeny.DENY)
@@ -213,6 +324,9 @@ class GeckoEngineManager private constructor(private val context: Context) {
                 s: GeckoSession,
                 uri: String
             ): GeckoResult<GeckoSession> {
+                if (settingsManager.popupBlockerEnabled && uri.startsWith("about:blank")) {
+                    return GeckoResult.fromValue(null)
+                }
                 val newSession = GeckoSession(s.settings)
                 val newTab = RadionTab(
                     id = UUID.randomUUID().toString(),
@@ -249,6 +363,31 @@ class GeckoEngineManager private constructor(private val context: Context) {
 
             override fun onFullScreen(s: GeckoSession, fullScreen: Boolean) {
                 mainHandler.post { onFullScreenChange?.invoke(fullScreen) }
+            }
+
+            override fun onContextMenu(
+                s: GeckoSession,
+                screenX: Int,
+                screenY: Int,
+                element: GeckoSession.ContentDelegate.ContextElement
+            ) {
+                try {
+                    val hasLink = !element.linkUri.isNullOrBlank()
+                    val hasSrc = !element.srcUri.isNullOrBlank()
+                    if (hasLink || hasSrc) {
+                        mainHandler.post {
+                            contextMenuData.value = ContextMenuData(
+                                linkUri = element.linkUri,
+                                srcUri = element.srcUri,
+                                title = element.title,
+                                altText = element.altText,
+                                elementType = element.type
+                            )
+                        }
+                    }
+                } catch (t: Throwable) {
+                    Log.w(TAG, "Error handling onContextMenu", t)
+                }
             }
         }
 
@@ -301,6 +440,7 @@ class GeckoEngineManager private constructor(private val context: Context) {
     fun toggleDesktopMode(tab: RadionTab) {
         val nextDesktop = !tab.isDesktop
         tab.isDesktop = nextDesktop
+        tab.session.settings.userAgentOverride = settingsManager.effectiveUserAgent(nextDesktop)
         tab.session.settings.userAgentMode = if (nextDesktop) {
             GeckoSessionSettings.USER_AGENT_MODE_DESKTOP
         } else {
