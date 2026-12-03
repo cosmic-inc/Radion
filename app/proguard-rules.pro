@@ -26,3 +26,6 @@
 }
 -dontwarn kotlin.**
 -dontwarn kotlinx.**
+-dontwarn java.beans.**
+-dontwarn org.yaml.snakeyaml.**
+-dontwarn javax.naming.**
