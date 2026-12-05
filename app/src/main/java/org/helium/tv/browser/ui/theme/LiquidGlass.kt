@@ -1,7 +1,10 @@
 package org.helium.tv.browser.ui.theme
 
+import android.os.Build
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
@@ -13,14 +16,17 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
@@ -33,15 +39,15 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /**
- * High-performance Liquid Glass Modifier with Specular Light Bevels & Depth.
- * Emulates frosted glass aesthetics (Opera One / visionOS) while staying
- * backwards-compatible with custom flat surface/border color overrides.
+ * Flagship Liquid Glass Modifier (Gemini / Arc Search aesthetic).
+ * Uses frosted slate translucency, subtle 1.dp gradient borders, soft shadows,
+ * and Spring.DampingRatioMediumBouncy animations.
  */
 @Composable
 fun Modifier.liquidGlass(
     shape: Shape = RoundedCornerShape(24.dp),
     isFocused: Boolean = false,
-    focusedScale: Float = 1.05f,
+    focusedScale: Float = 1.03f,
     surfaceColor: Color? = null,
     borderColor: Color? = null,
     focusedBorderColor: Color? = null,
@@ -49,17 +55,20 @@ fun Modifier.liquidGlass(
     focusedSurfaceGradient: Brush = RadionColors.GlassSurfaceHoverGradient,
     borderBrush: Brush = RadionColors.GlassBorderBrush,
     focusedBorderBrush: Brush = RadionColors.GlassBorderFocusedBrush,
-    elevation: Dp = 8.dp
+    elevation: Dp = 12.dp
 ): Modifier {
     val scale by animateFloatAsState(
         targetValue = if (isFocused) focusedScale else 1.0f,
-        animationSpec = spring(dampingRatio = 0.75f, stiffness = 400f),
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMediumLow
+        ),
         label = "liquidGlassScale"
     )
 
     val resolvedBackground: Brush = when {
-        isFocused && surfaceColor != null -> SolidColor(RadionColors.GlassSurfaceHover)
-        surfaceColor != null -> SolidColor(surfaceColor)
+        isFocused && surfaceColor != null -> SolidColor(surfaceColor.copy(alpha = 0.92f))
+        surfaceColor != null -> SolidColor(surfaceColor.copy(alpha = 0.85f))
         isFocused -> focusedSurfaceGradient
         else -> surfaceGradient
     }
@@ -74,55 +83,88 @@ fun Modifier.liquidGlass(
     return this
         .scale(scale)
         .shadow(
-            elevation = if (isFocused) elevation * 1.8f else elevation,
+            elevation = if (isFocused) elevation * 1.4f else elevation,
             shape = shape,
-            ambientColor = Color.Black,
-            spotColor = if (isFocused) (focusedBorderColor ?: RadionColors.AccentCyan) else Color(0x33000000)
+            ambientColor = Color.Black.copy(alpha = 0.45f),
+            spotColor = if (isFocused) (focusedBorderColor ?: RadionColors.AccentCyan) else Color.Black.copy(alpha = 0.5f)
         )
         .clip(shape)
         .background(brush = resolvedBackground)
         .border(
-            width = if (isFocused) 1.5.dp else 1.0.dp,
+            width = 1.dp,
             brush = resolvedBorder,
             shape = shape
         )
 }
 
 /**
- * Universal Liquid Glass Container
+ * Bouncy press-scale modifier using Spring.DampingRatioMediumBouncy
+ */
+@Composable
+fun Modifier.bouncyClickable(
+    onClick: () -> Unit
+): Modifier {
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val pressScale by animateFloatAsState(
+        targetValue = if (isPressed) 0.94f else 1.0f,
+        animationSpec = spring(
+            dampingRatio = Spring.DampingRatioMediumBouncy,
+            stiffness = Spring.StiffnessMedium
+        ),
+        label = "bouncyPress"
+    )
+    return this
+        .scale(pressScale)
+        .clickable(
+            interactionSource = interactionSource,
+            indication = null,
+            onClick = onClick
+        )
+}
+
+/**
+ * Universal Liquid Glass Container with fluid size animation
  */
 @Composable
 fun LiquidGlassSurface(
     modifier: Modifier = Modifier,
     shape: Shape = RoundedCornerShape(24.dp),
     isFocused: Boolean = false,
-    focusedScale: Float = 1.04f,
+    focusedScale: Float = 1.03f,
     surfaceColor: Color? = null,
     borderColor: Color? = null,
     focusedBorderColor: Color? = null,
     surfaceGradient: Brush = RadionColors.GlassSurfaceGradient,
     borderBrush: Brush = RadionColors.GlassBorderBrush,
-    elevation: Dp = 8.dp,
+    elevation: Dp = 12.dp,
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(
-        modifier = modifier.liquidGlass(
-            shape = shape,
-            isFocused = isFocused,
-            focusedScale = focusedScale,
-            surfaceColor = surfaceColor,
-            borderColor = borderColor,
-            focusedBorderColor = focusedBorderColor,
-            surfaceGradient = surfaceGradient,
-            borderBrush = borderBrush,
-            elevation = elevation
-        ),
+        modifier = modifier
+            .animateContentSize(
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioMediumBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            )
+            .liquidGlass(
+                shape = shape,
+                isFocused = isFocused,
+                focusedScale = focusedScale,
+                surfaceColor = surfaceColor,
+                borderColor = borderColor,
+                focusedBorderColor = focusedBorderColor,
+                surfaceGradient = surfaceGradient,
+                borderBrush = borderBrush,
+                elevation = elevation
+            ),
         content = content
     )
 }
 
 /**
- * Dynamic Frosted Glass Capsule (Pill) for the Omnibox / Floating Address Bar
+ * Floating CircleShape Frosted Pill for Address Bar & Bottom Toolbar
  */
 @Composable
 fun LiquidGlassPill(
@@ -131,18 +173,24 @@ fun LiquidGlassPill(
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
-    val shape = RoundedCornerShape(36.dp)
-    val baseModifier = modifier.liquidGlass(
-        shape = shape,
-        isFocused = isFocused,
-        focusedScale = 1.02f,
-        surfaceGradient = if (isFocused) RadionColors.GlassSurfaceActiveGradient else RadionColors.GlassSurfaceGradient,
-        borderBrush = if (isFocused) RadionColors.GlassBorderFocusedBrush else RadionColors.GlassBorderBrush,
-        elevation = 12.dp
-    )
+    val baseModifier = modifier
+        .animateContentSize(
+            animationSpec = spring(
+                dampingRatio = Spring.DampingRatioMediumBouncy,
+                stiffness = Spring.StiffnessMediumLow
+            )
+        )
+        .liquidGlass(
+            shape = CircleShape,
+            isFocused = isFocused,
+            focusedScale = 1.02f,
+            surfaceGradient = if (isFocused) RadionColors.GlassSurfaceActiveGradient else RadionColors.GlassSurfaceGradient,
+            borderBrush = if (isFocused) RadionColors.GlassBorderFocusedBrush else RadionColors.GlassBorderBrush,
+            elevation = 16.dp
+        )
 
     val pillModifier = if (onClick != null) {
-        baseModifier.clickable(onClick = onClick)
+        baseModifier.bouncyClickable(onClick = onClick)
     } else {
         baseModifier
     }
@@ -154,14 +202,14 @@ fun LiquidGlassPill(
 }
 
 /**
- * Tactile Speed-Dial Card with Frosted Sheen & Glow
+ * Tactile Speed-Dial Card with Frosted Sheen, Soft Shadow & Bouncy Press
  */
 @Composable
 fun LiquidGlassCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     isFocused: Boolean = false,
-    shape: Shape = RoundedCornerShape(22.dp),
+    shape: Shape = RoundedCornerShape(24.dp),
     content: @Composable BoxScope.() -> Unit
 ) {
     Box(
@@ -169,19 +217,19 @@ fun LiquidGlassCard(
             .liquidGlass(
                 shape = shape,
                 isFocused = isFocused,
-                focusedScale = 1.06f,
+                focusedScale = 1.05f,
                 surfaceGradient = if (isFocused) RadionColors.GlassSurfaceHoverGradient else RadionColors.GlassSurfaceGradient,
                 borderBrush = if (isFocused) RadionColors.GlassBorderFocusedBrush else RadionColors.GlassBorderBrush,
-                elevation = 8.dp
+                elevation = 10.dp
             )
-            .clickable(onClick = onClick),
+            .bouncyClickable(onClick = onClick),
         content = content
     )
 }
 
 /**
- * Animated Cosmic Nebula Background so frosted glass panels visibly refract
- * moving cyan, violet, and deep sapphire light orbs.
+ * Ambient Slate Nebula Background with native Modifier.blur (Android 12+)
+ * so floating frosted pills sit over soft, diffused light gradients.
  */
 @Composable
 fun CosmicNebulaBackground(
@@ -193,31 +241,36 @@ fun CosmicNebulaBackground(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = 14000, easing = LinearEasing),
+            animation = tween(durationMillis = 16000, easing = LinearEasing),
             repeatMode = RepeatMode.Reverse
         ),
         label = "nebulaDrift"
     )
 
+    val blurModifier = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        Modifier.fillMaxSize().blur(48.dp)
+    } else {
+        Modifier.fillMaxSize()
+    }
+
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(RadionColors.BackgroundGradient)
+            .background(RadionColors.SlateBackground)
     ) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
+        Canvas(modifier = blurModifier) {
             val w = size.width
             val h = size.height
 
-            // Top-left Cyan Aurora Orb
             val cyanCenter = Offset(
-                x = w * (0.18f + 0.14f * drift),
-                y = h * (0.16f + 0.08f * drift)
+                x = w * (0.20f + 0.14f * drift),
+                y = h * (0.15f + 0.08f * drift)
             )
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0x3800E5FF),
-                        Color(0x1400E5FF),
+                        Color(0x3338BDF8),
+                        Color(0x1038BDF8),
                         Color.Transparent
                     ),
                     center = cyanCenter,
@@ -227,41 +280,39 @@ fun CosmicNebulaBackground(
                 center = cyanCenter
             )
 
-            // Mid-right Electric Violet Orb
             val violetCenter = Offset(
-                x = w * (0.86f - 0.16f * drift),
-                y = h * (0.44f - 0.09f * drift)
+                x = w * (0.84f - 0.14f * drift),
+                y = h * (0.46f - 0.08f * drift)
             )
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0x337928CA),
-                        Color(0x147928CA),
+                        Color(0x2EA78BFA),
+                        Color(0x10A78BFA),
                         Color.Transparent
                     ),
                     center = violetCenter,
-                    radius = w * 0.7f
+                    radius = w * 0.70f
                 ),
-                radius = w * 0.7f,
+                radius = w * 0.70f,
                 center = violetCenter
             )
 
-            // Bottom-left Subtle Magenta/Teal Glow
             val bottomCenter = Offset(
-                x = w * (0.28f + 0.18f * (1f - drift)),
-                y = h * (0.85f - 0.06f * drift)
+                x = w * (0.30f + 0.16f * (1f - drift)),
+                y = h * (0.86f - 0.05f * drift)
             )
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        Color(0x2638BDF8),
-                        Color(0x0EFF0080),
+                        Color(0x2234D399),
+                        Color(0x0CF472B6),
                         Color.Transparent
                     ),
                     center = bottomCenter,
-                    radius = w * 0.6f
+                    radius = w * 0.60f
                 ),
-                radius = w * 0.6f,
+                radius = w * 0.60f,
                 center = bottomCenter
             )
         }

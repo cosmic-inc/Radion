@@ -1,7 +1,9 @@
 package org.helium.tv.browser.ui.mobile
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -26,12 +29,12 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -72,6 +75,7 @@ import org.helium.tv.browser.ui.theme.LiquidGlassCard
 import org.helium.tv.browser.ui.theme.LiquidGlassPill
 import org.helium.tv.browser.ui.theme.LiquidGlassSurface
 import org.helium.tv.browser.ui.theme.RadionColors
+import org.helium.tv.browser.ui.theme.bouncyClickable
 import org.helium.tv.browser.ui.tv.getIconForType
 
 @Composable
@@ -105,9 +109,10 @@ fun MobileHomeScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
-                .padding(horizontal = 20.dp, vertical = 18.dp)
+                .navigationBarsPadding()
+                .padding(horizontal = 22.dp, vertical = 20.dp)
         ) {
-            // Spatial Glass Header
+            // Spatial Glass Header (Gemini / Arc Search style)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -117,71 +122,60 @@ fun MobileHomeScreen(
                     Text(
                         text = "RADION",
                         color = RadionColors.TextPrimary,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Black,
+                        fontSize = 23.sp,
+                        fontWeight = FontWeight.ExtraBold,
                         letterSpacing = 2.5.sp
                     )
                     Spacer(modifier = Modifier.width(10.dp))
-                    LiquidGlassSurface(
-                        shape = RoundedCornerShape(10.dp),
-                        elevation = 2.dp
-                    ) {
+                    LiquidGlassPill(elevation = 4.dp) {
                         Text(
                             text = "1.6 Horizon",
                             color = RadionColors.AccentCyan,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                         )
                     }
                 }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    // Shield / Ad-Block Active Pill
-                    LiquidGlassSurface(
-                        shape = RoundedCornerShape(14.dp),
-                        elevation = 4.dp,
-                        modifier = Modifier
-                            .height(38.dp)
-                            .clickable { onOpenSettings() }
+                    LiquidGlassPill(
+                        onClick = onOpenSettings,
+                        modifier = Modifier.height(38.dp)
                     ) {
                         Row(
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Shield,
-                                contentDescription = "Tracking Protection",
-                                tint = RadionColors.AccentGreen,
+                                imageVector = Icons.Rounded.Shield,
+                                contentDescription = "Ad-Shield",
+                                tint = if (settings.adBlockEnabled) RadionColors.AccentGreen else RadionColors.TextTertiary,
                                 modifier = Modifier.size(16.dp)
                             )
-                            Spacer(modifier = Modifier.width(4.dp))
+                            Spacer(modifier = Modifier.width(6.dp))
                             Text(
                                 text = "Gecko",
                                 color = RadionColors.TextSecondary,
-                                fontSize = 11.sp,
+                                fontSize = 12.sp,
                                 fontWeight = FontWeight.SemiBold
                             )
                         }
                     }
 
-                    // Settings Glass Button
-                    LiquidGlassSurface(
-                        shape = RoundedCornerShape(14.dp),
-                        elevation = 4.dp,
+                    LiquidGlassPill(
+                        onClick = onOpenSettings,
                         modifier = Modifier.size(38.dp)
                     ) {
                         Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .clickable { onOpenSettings() },
+                            modifier = Modifier.fillMaxSize(),
                             contentAlignment = Alignment.Center
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Settings,
+                                imageVector = Icons.Rounded.Settings,
                                 contentDescription = "Settings",
                                 tint = RadionColors.TextPrimary,
                                 modifier = Modifier.size(18.dp)
@@ -191,24 +185,31 @@ fun MobileHomeScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(34.dp))
+            Spacer(modifier = Modifier.height(36.dp))
 
-            // Frosted Liquid Glass Omnibox Pill
+            // Flagship Floating CircleShape Search Pill
             LiquidGlassPill(
                 isFocused = isSearchFocused,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .animateContentSize(
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioMediumBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    )
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+                        .padding(start = 18.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Search,
+                        imageVector = Icons.Rounded.Search,
                         contentDescription = "Search",
                         tint = if (isSearchFocused) RadionColors.AccentCyan else RadionColors.TextSecondary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(21.dp)
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     BasicTextField(
@@ -235,9 +236,9 @@ fun MobileHomeScreen(
                         decorationBox = { inner ->
                             if (searchQuery.isEmpty()) {
                                 Text(
-                                    text = "Search or enter URL (e.g. !yt, !g)...",
+                                    text = "Ask, search, or enter URL...",
                                     color = RadionColors.TextTertiary,
-                                    fontSize = 14.sp,
+                                    fontSize = 15.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
@@ -252,33 +253,34 @@ fun MobileHomeScreen(
                             modifier = Modifier.size(34.dp)
                         ) {
                             Icon(
-                                imageVector = Icons.Default.Close,
+                                imageVector = Icons.Rounded.Close,
                                 contentDescription = "Clear",
                                 tint = RadionColors.TextSecondary,
-                                modifier = Modifier.size(16.dp)
+                                modifier = Modifier.size(17.dp)
                             )
                         }
                     }
 
-                    IconButton(
-                        onClick = onVoiceSearchRequest,
+                    Box(
                         modifier = Modifier
-                            .size(36.dp)
+                            .size(38.dp)
                             .clip(CircleShape)
                             .background(RadionColors.GlowCyan)
+                            .bouncyClickable { onVoiceSearchRequest() },
+                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Default.Mic,
+                            imageVector = Icons.Rounded.Mic,
                             contentDescription = "Voice Search",
                             tint = RadionColors.AccentCyan,
-                            modifier = Modifier.size(18.dp)
+                            modifier = Modifier.size(19.dp)
                         )
                     }
                 }
             }
 
-            // Quickbang Shortcut Chips
-            Spacer(modifier = Modifier.height(12.dp))
+            // Quickbang Pill Chips
+            Spacer(modifier = Modifier.height(14.dp))
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -293,19 +295,15 @@ fun MobileHomeScreen(
                     "!w " to "Wiki"
                 )
                 quickBangs.forEach { (prefix, label) ->
-                    LiquidGlassSurface(
-                        shape = RoundedCornerShape(14.dp),
-                        elevation = 2.dp,
-                        modifier = Modifier.clickable {
-                            searchQuery = prefix
-                        }
+                    LiquidGlassPill(
+                        onClick = { searchQuery = prefix }
                     ) {
                         Text(
                             text = "${prefix.trim()} · $label",
                             color = RadionColors.TextSecondary,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Medium,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
                         )
                     }
                 }
@@ -313,7 +311,7 @@ fun MobileHomeScreen(
 
             // Live Suggestions
             if (suggestions.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 SearchSuggestionsDropdown(
                     suggestions = suggestions,
                     onSelectSuggestion = { chosen ->
@@ -322,7 +320,7 @@ fun MobileHomeScreen(
                 )
             }
 
-            Spacer(modifier = Modifier.height(26.dp))
+            Spacer(modifier = Modifier.height(28.dp))
 
             // Speed Dial Header
             Row(
@@ -337,17 +335,17 @@ fun MobileHomeScreen(
                     color = RadionColors.TextSecondary,
                     fontSize = 11.sp,
                     fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.5.sp
+                    letterSpacing = 1.6.sp
                 )
                 Text(
-                    text = "+ Add",
+                    text = "+ Add Site",
                     color = RadionColors.AccentCyan,
                     fontSize = 12.sp,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { showAddShortcutDialog = true }
-                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                        .clip(CircleShape)
+                        .bouncyClickable { showAddShortcutDialog = true }
+                        .padding(horizontal = 10.dp, vertical = 4.dp)
                 )
             }
 
@@ -370,7 +368,7 @@ fun MobileHomeScreen(
                 item {
                     LiquidGlassCard(
                         onClick = { showAddShortcutDialog = true },
-                        modifier = Modifier.height(92.dp)
+                        modifier = Modifier.height(94.dp)
                     ) {
                         Column(
                             modifier = Modifier.fillMaxSize(),
@@ -379,13 +377,13 @@ fun MobileHomeScreen(
                         ) {
                             Box(
                                 modifier = Modifier
-                                    .size(36.dp)
+                                    .size(38.dp)
                                     .clip(CircleShape)
-                                    .background(RadionColors.GlassSurface),
+                                    .background(RadionColors.GlowCyan),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.Add,
+                                    imageVector = Icons.Rounded.Add,
                                     contentDescription = "Add Shortcut",
                                     tint = RadionColors.AccentCyan,
                                     modifier = Modifier.size(20.dp)
@@ -409,7 +407,7 @@ fun MobileHomeScreen(
         MobileAddSpeedDialDialog(
             onDismiss = { showAddShortcutDialog = false },
             onAdd = { title, url ->
-                val resolved = SearchSuggestionService.resolveUrl(url)
+                val resolved = SearchSuggestionService.resolveUrl(url, settings)
                 scope.launch {
                     db.speedDialDao().insert(
                         SpeedDialEntity(
@@ -432,27 +430,27 @@ fun MobileSpeedDialCard(
 ) {
     LiquidGlassCard(
         onClick = onClick,
-        modifier = Modifier.height(92.dp)
+        modifier = Modifier.height(94.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(10.dp),
+                .padding(12.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
                 modifier = Modifier
-                    .size(38.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(RadionColors.GlowCyan.copy(alpha = 0.2f)),
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(RadionColors.GlowCyan.copy(alpha = 0.22f)),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = getIconForType(item.iconType),
                     contentDescription = item.title,
                     tint = RadionColors.AccentCyan,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(21.dp)
                 )
             }
             Spacer(modifier = Modifier.height(8.dp))
@@ -518,17 +516,17 @@ private fun MobileAddSpeedDialDialog(
                 onClick = { if (url.isNotBlank()) onAdd(title.ifBlank { url }, url) },
                 colors = ButtonDefaults.buttonColors(containerColor = RadionColors.AccentCyan)
             ) {
-                Text(text = "Add", color = Color.Black, fontWeight = FontWeight.Bold)
+                Text(text = "Add", color = RadionColors.SlateBackground, fontWeight = FontWeight.Bold)
             }
         },
         dismissButton = {
             Button(
                 onClick = onDismiss,
-                colors = ButtonDefaults.buttonColors(containerColor = RadionColors.GlassSurface)
+                colors = ButtonDefaults.buttonColors(containerColor = RadionColors.ElevatedPill)
             ) {
                 Text(text = "Cancel", color = RadionColors.TextPrimary)
             }
         },
-        containerColor = Color(0xFF0A1124)
+        containerColor = RadionColors.ElevatedPill
     )
 }
