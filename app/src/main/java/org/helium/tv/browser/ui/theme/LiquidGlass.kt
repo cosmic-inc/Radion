@@ -170,6 +170,7 @@ fun LiquidGlassSurface(
 fun LiquidGlassPill(
     modifier: Modifier = Modifier,
     isFocused: Boolean = false,
+    elevation: Dp = 16.dp,
     onClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
@@ -186,7 +187,7 @@ fun LiquidGlassPill(
             focusedScale = 1.02f,
             surfaceGradient = if (isFocused) RadionColors.GlassSurfaceActiveGradient else RadionColors.GlassSurfaceGradient,
             borderBrush = if (isFocused) RadionColors.GlassBorderFocusedBrush else RadionColors.GlassBorderBrush,
-            elevation = 16.dp
+            elevation = elevation
         )
 
     val pillModifier = if (onClick != null) {
