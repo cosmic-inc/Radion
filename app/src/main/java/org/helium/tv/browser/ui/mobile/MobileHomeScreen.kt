@@ -127,7 +127,7 @@ fun MobileHomeScreen(
                         elevation = 2.dp
                     ) {
                         Text(
-                            text = "1.5 Origin",
+                            text = "1.6 Horizon",
                             color = RadionColors.AccentCyan,
                             fontSize = 10.sp,
                             fontWeight = FontWeight.Bold,

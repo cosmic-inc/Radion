@@ -1,15 +1,21 @@
 package org.helium.tv.browser.engine
 
+import android.app.DownloadManager
 import android.content.Context
+import android.net.Uri
+import android.os.Environment
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.webkit.URLUtil
+import android.widget.Toast
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import org.helium.tv.browser.core.RadionRustCore
+import org.helium.tv.browser.data.DownloadEntity
 import org.helium.tv.browser.data.HistoryEntity
 import org.helium.tv.browser.data.RadionDatabase
 import org.helium.tv.browser.data.SettingsManager
@@ -22,6 +28,7 @@ import org.mozilla.geckoview.GeckoSession
 import org.mozilla.geckoview.GeckoSessionSettings
 import org.mozilla.geckoview.StorageController
 import org.mozilla.geckoview.WebRequestError
+import org.mozilla.geckoview.WebResponse
 import java.util.UUID
 
 data class ContextMenuData(
@@ -387,6 +394,48 @@ class GeckoEngineManager private constructor(private val context: Context) {
                     }
                 } catch (t: Throwable) {
                     Log.w(TAG, "Error handling onContextMenu", t)
+                }
+            }
+
+            override fun onExternalResponse(s: GeckoSession, response: WebResponse) {
+                try {
+                    val downloadUrl = response.uri
+                    val contentDisposition = response.headers["content-disposition"]
+                    val mimeType = response.headers["content-type"]
+                    val fileName = URLUtil.guessFileName(downloadUrl, contentDisposition, mimeType)
+
+                    mainHandler.post {
+                        try {
+                            val request = DownloadManager.Request(Uri.parse(downloadUrl)).apply {
+                                setTitle(fileName)
+                                setDescription("Downloading via Radion")
+                                setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                                setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, fileName)
+                                setAllowedOverMetered(true)
+                                setAllowedOverRoaming(true)
+                            }
+                            val dm = context.getSystemService(Context.DOWNLOAD_SERVICE) as? DownloadManager
+                            dm?.enqueue(request)
+                            Toast.makeText(context, "Downloading $fileName...", Toast.LENGTH_SHORT).show()
+                        } catch (t: Throwable) {
+                            Log.w(TAG, "DownloadManager enqueue failed", t)
+                        }
+                    }
+
+                    CoroutineScope(Dispatchers.IO).launch {
+                        runCatching {
+                            RadionDatabase.getInstance(context).downloadDao().insert(
+                                DownloadEntity(
+                                    fileName = fileName,
+                                    url = downloadUrl,
+                                    filePath = "${Environment.DIRECTORY_DOWNLOADS}/$fileName",
+                                    status = "completed"
+                                )
+                            )
+                        }
+                    }
+                } catch (t: Throwable) {
+                    Log.w(TAG, "onExternalResponse error", t)
                 }
             }
         }

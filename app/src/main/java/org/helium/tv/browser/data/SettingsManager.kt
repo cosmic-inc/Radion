@@ -46,6 +46,12 @@ enum class AppThemeOption(val label: String) {
     LIGHT("Light")
 }
 
+enum class AddressBarPosition(val label: String) {
+    BOTTOM("Bottom Dock (One-Handed)"),
+    TOP("Top Bar (Classic)"),
+    FLOATING("Free-Floating (Drag Anywhere)")
+}
+
 class SettingsManager private constructor(context: Context) {
 
     companion object {
@@ -113,6 +119,22 @@ class SettingsManager private constructor(context: Context) {
         private set
 
     var textZoomPercent by mutableIntStateOf(prefs.getInt("text_zoom_percent", 100))
+        private set
+
+    var addressBarPosition by mutableStateOf(
+        runCatching {
+            AddressBarPosition.valueOf(
+                prefs.getString("address_bar_position", AddressBarPosition.BOTTOM.name)
+                    ?: AddressBarPosition.BOTTOM.name
+            )
+        }.getOrDefault(AddressBarPosition.BOTTOM)
+    )
+        private set
+
+    var addressBarOffsetX by mutableFloatStateOf(prefs.getFloat("address_bar_offset_x", 0f))
+        private set
+
+    var addressBarOffsetY by mutableFloatStateOf(prefs.getFloat("address_bar_offset_y", 0f))
         private set
 
     // 4. Controls & Cursor (TV)
@@ -202,6 +224,30 @@ class SettingsManager private constructor(context: Context) {
         prefs.edit().putInt("text_zoom_percent", clamped).apply()
     }
 
+    fun updateAddressBarPosition(pos: AddressBarPosition) {
+        addressBarPosition = pos
+        prefs.edit().putString("address_bar_position", pos.name).apply()
+    }
+
+    fun updateAddressBarOffset(x: Float, y: Float) {
+        addressBarOffsetX = x
+        addressBarOffsetY = y
+        prefs.edit()
+            .putFloat("address_bar_offset_x", x)
+            .putFloat("address_bar_offset_y", y)
+            .apply()
+    }
+
+    fun cycleAddressBarPosition(): AddressBarPosition {
+        val next = when (addressBarPosition) {
+            AddressBarPosition.BOTTOM -> AddressBarPosition.TOP
+            AddressBarPosition.TOP -> AddressBarPosition.FLOATING
+            AddressBarPosition.FLOATING -> AddressBarPosition.BOTTOM
+        }
+        updateAddressBarPosition(next)
+        return next
+    }
+
     fun updateCursorSpeed(speed: Float) {
         cursorSpeed = speed.coerceIn(0.5f, 2.5f)
         prefs.edit().putFloat("cursor_speed", cursorSpeed).apply()
@@ -250,6 +296,9 @@ class SettingsManager private constructor(context: Context) {
         forceDarkWebsites = false
         tvFrameMarginPercent = 6
         textZoomPercent = 100
+        addressBarPosition = AddressBarPosition.BOTTOM
+        addressBarOffsetX = 0f
+        addressBarOffsetY = 0f
         cursorSpeed = 1.0f
         cursorAcceleration = true
         dpadScrollSpeed = 1.0f

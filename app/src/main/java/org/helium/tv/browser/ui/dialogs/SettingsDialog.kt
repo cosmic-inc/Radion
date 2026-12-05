@@ -69,6 +69,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import org.helium.tv.browser.core.RadionRustCore
+import org.helium.tv.browser.data.AddressBarPosition
 import org.helium.tv.browser.data.AppThemeOption
 import org.helium.tv.browser.data.SearchEngineOption
 import org.helium.tv.browser.data.SettingsManager
@@ -138,7 +139,7 @@ fun SettingsDialog(
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Version 1.5 Origin · Helium + Chrome Controls",
+                                text = "Version 1.6 Horizon · Helium + Chrome Controls",
                                 color = RadionColors.AccentCyan,
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.Medium
@@ -281,6 +282,27 @@ fun SettingsDialog(
 
                     // 3. DISPLAY & TV EXTREME MODE
                     SettingsCard(title = "Display & TV Extreme Mode", icon = Icons.Default.Palette) {
+                        Text(
+                            text = "Address Bar Location (Mobile)",
+                            color = RadionColors.TextSecondary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        AddressBarPosition.entries.forEach { pos ->
+                            SettingsRadioRow(
+                                label = pos.label,
+                                selected = settings.addressBarPosition == pos,
+                                onClick = {
+                                    settings.updateAddressBarPosition(pos)
+                                    if (pos != AddressBarPosition.FLOATING) {
+                                        settings.updateAddressBarOffset(0f, 0f)
+                                    }
+                                }
+                            )
+                        }
+
+                        Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "Interface Mode",
                             color = RadionColors.TextSecondary,
@@ -450,7 +472,7 @@ fun SettingsDialog(
                     // 6. ABOUT & VERSION
                     SettingsCard(title = "About Radion", icon = Icons.Default.Info) {
                         Text(
-                            text = "Version 1.5 Origin",
+                            text = "Version 1.6 Horizon",
                             color = RadionColors.AccentCyan,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold

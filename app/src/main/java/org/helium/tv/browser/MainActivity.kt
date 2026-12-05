@@ -299,7 +299,10 @@ fun RadionAppRoot(
                     activeTab.url = ""
                 },
                 onOpenTabs = { showTabsDialog = true },
-                onOpenSettings = { showSettingsDialog = true }
+                onOpenSettings = { showSettingsDialog = true },
+                onOpenBookmarks = { showBookmarksDialog = true },
+                onOpenHistory = { showHistoryDialog = true },
+                onOpenDownloads = { showDownloadsDialog = true }
             )
         } else {
             MobileHomeScreen(
